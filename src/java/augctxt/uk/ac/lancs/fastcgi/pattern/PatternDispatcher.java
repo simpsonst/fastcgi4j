@@ -413,6 +413,7 @@ public final class PatternDispatcher<T> {
 
                 /* Get a reference to the method, and a way to bind it
                  * to the receiver supplied later. */
+                method.setAccessible(true);
                 MethodHandle ref = lookup.unreflect(method);
                 Function<T, PatternHandler> selector =
                     (receiver) -> toPatternHandler(ref, receiver);
