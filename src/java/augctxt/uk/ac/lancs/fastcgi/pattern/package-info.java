@@ -47,8 +47,9 @@
  * 
  * <li>request method, usually provided by the
  * {@linkplain uk.ac.lancs.fastcgi.Session#parameters() CGI parameter}
- * {@value "%s" uk.ac.lancs.cgi.CGIParameters#REQUEST_METHOD}, and
- * matched by set membership; and
+ * <samp>{@value "%s"
+ * uk.ac.lancs.cgi.CGIParameters#REQUEST_METHOD}</samp>, and matched by
+ * set membership; and
  * 
  * <li>virtual path, usually provided by
  * {@link uk.ac.lancs.cgi.path.Navigator#resource()}, and matched by

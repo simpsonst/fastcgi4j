@@ -52,10 +52,10 @@ import java.util.stream.Collectors;
  * <li>
  * <p>
  * It knows which resource within the script is being accessed. This is
- * usually equivalent to the
- * <samp>{@value uk.ac.lancs.cgi.CGIParameters#PATH_INFO}</samp> CGI
- * parameter, and can be used to determine what content to provide, and
- * generate relative URIs to other resources within the same script.
+ * usually equivalent to the <samp>{@value "%s"
+ * uk.ac.lancs.cgi.CGIParameters#PATH_INFO}</samp> CGI parameter, and
+ * can be used to determine what content to provide, and generate
+ * relative URIs to other resources within the same script.
  * 
  * <li>
  * <p>

@@ -365,11 +365,11 @@ class Utils {
      * on the supplied CGI parameters
      * 
      * @throws NullPointerException if
-     * {@value CGIParameters#SERVER_PROTOCOL} is not set in the CGI
-     * parameters
+     * <samp>{@value CGIParameters#SERVER_PROTOCOL}</samp> is not set in
+     * the CGI parameters
      * 
      * @throws IllegalArgumentException if
-     * {@value CGIParameters#SERVER_PROTOCOL} is malformed
+     * <samp>{@value CGIParameters#SERVER_PROTOCOL}</samp> is malformed
      */
     static URI getInternalServer(Map<? super String, ? extends String> params) {
         /* Identify the protocol and version. */

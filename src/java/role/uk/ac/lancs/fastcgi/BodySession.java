@@ -52,9 +52,9 @@ public interface BodySession extends Session {
      * Determine whether a request trailer is to be expected. This
      * allows an application to determine whether a claim by the
      * protocol to provide a trailer (as implied by the HTTP field
-     * {@value "%s" uk.ac.lancs.http.FieldNames#TRAILER}, for example)
-     * is likely to be honoured by the interface, without having to wait
-     * for the complete request body.
+     * <samp>{@value "%s" uk.ac.lancs.http.FieldNames#TRAILER}</samp>,
+     * for example) is likely to be honoured by the interface, without
+     * having to wait for the complete request body.
      * 
      * @return {@code true} if a request trailer is to be expected;
      * {@code false} otherwise

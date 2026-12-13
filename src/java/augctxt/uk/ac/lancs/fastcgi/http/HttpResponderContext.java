@@ -76,9 +76,10 @@ public interface HttpResponderContext {
      * HttpResponderSession#ENCODINGS_PREFIX}</samp>.
      * 
      * @deprecated Transfer encoding on the request is not reliable. The
-     * {@value "%s" uk.ac.lancs.http.FieldNames#TRANSFER_ENCODING}
-     * request field is not set reliably, sometimes being absent while
-     * an encoding still applies, and often stating that the body is
+     * <samp>{@value "%s"
+     * uk.ac.lancs.http.FieldNames#TRANSFER_ENCODING}</samp> request
+     * field is not set reliably, sometimes being absent while an
+     * encoding still applies, and often stating that the body is
      * chunked when it has already been de-chunked. The return value of
      * this method is therefore ignored, if invoked at all.
      */

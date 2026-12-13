@@ -247,15 +247,18 @@ public final class FormSubmission {
      * 
      * <ul>
      * 
-     * <li>The {@value CGIParameters#QUERY_STRING} parameter is parsed
-     * using {@link #fromQuery(CharSequence, Charset)}.</li>
+     * <li>The <samp>{@value "%s" CGIParameters#QUERY_STRING}</samp>
+     * parameter is parsed using
+     * {@link #fromQuery(CharSequence, Charset)}.</li>
      * 
      * <li>If the request method is neither <samp>GET</samp> nor
-     * <samp>HEAD</samp>, {@value CGIParameters#CONTENT_TYPE} is checked
-     * for <samp>application/x-www-form-urlencoded</samp>. If set, the
+     * <samp>HEAD</samp>, <samp>{@value "%s"
+     * CGIParameters#CONTENT_TYPE}</samp> is checked for
+     * <samp>application/x-www-form-urlencoded</samp>. If set, the
      * request body is parsed as a query string.</li>
      * 
-     * <li>Finally, if {@value CGIParameters#CONTENT_TYPE} is
+     * <li>Finally, if <samp>{@value "%s"
+     * CGIParameters#CONTENT_TYPE}</samp> is
      * <samp>multipart/form-data</samp>, the request body is parsed as a
      * MIME multipart message.</li>
      * 
@@ -267,10 +270,10 @@ public final class FormSubmission {
      * is closed if consumed, and {@link #bodyConsumed()} can be used to
      * determine this.
      * 
-     * @param params the CGI parameters, including
-     * {@value CGIParameters#QUERY_STRING},
-     * {@value CGIParameters#REQUEST_METHOD} and
-     * {@value CGIParameters#CONTENT_TYPE}
+     * @param params the CGI parameters, including <samp>{@value "%s"
+     * CGIParameters#QUERY_STRING}</samp>, <samp>{@value "%s"
+     * CGIParameters#REQUEST_METHOD}</samp> and <samp>{@value "%s"
+     * CGIParameters#CONTENT_TYPE}</samp>
      * 
      * @param inSupply a provider of the CGI input stream, invoked at
      * most once
