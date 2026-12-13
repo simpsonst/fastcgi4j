@@ -113,6 +113,7 @@ $(PREFIX)/share/java/fastcgi4j_env.jar
 $(PREFIX)/share/java/fastcgi4j_iis.jar
 $(PREFIX)/share/java/fastcgi4j_inet.jar
 $(PREFIX)/share/java/fastcgi4j_inherit.jar
+$(PREFIX)/share/java/fastcgi4j_pathinst.jar
 $(PREFIX)/share/java/fastcgi4j_proto.jar
 $(PREFIX)/share/java/fastcgi4j_role.jar
 $(PREFIX)/share/java/fastcgi4j_soft.jar

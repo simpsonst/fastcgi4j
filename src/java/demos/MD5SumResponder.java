@@ -53,6 +53,7 @@ import java.util.TreeMap;
 import uk.ac.lancs.cgi.path.Navigator;
 import uk.ac.lancs.cgi.path.PathConfiguration;
 import uk.ac.lancs.cgi.path.PathContext;
+import uk.ac.lancs.cgi.path.PropertyInstances;
 import uk.ac.lancs.fastcgi.Responder;
 import uk.ac.lancs.fastcgi.ResponderSession;
 import uk.ac.lancs.fastcgi.SessionException;
@@ -103,8 +104,8 @@ public class MD5SumResponder implements Responder {
         } catch (IOException ex) {
             System.err.printf("failed to load from %s%n", propPath);
         }
-        pathConfig = PathConfiguration.<String>start()
-            .instances(props, "", s -> s).create();
+        pathConfig =
+            PathConfiguration.detect(PropertyInstances.from(props, "", s -> s));
     }
 
     private static final HttpResponderContext httpRspCtxt =

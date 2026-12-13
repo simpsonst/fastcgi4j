@@ -47,16 +47,18 @@ import java.util.logging.Logger;
 import java.util.stream.Collectors;
 
 /**
- * Holds the context a service based on the path under which it was
- * invoked. This consists of knowing which instance of the service has
- * been invoked (i.e., a context of an application-specific type
+ * Holds the context a service instance based on the path under which it
+ * was invoked. This consists of knowing which instance of the service
+ * has been invoked (i.e., a context of an application-specific type
  * {@code <C>}), and knowing which resource within the instance has been
  * invoked (and therefore how to locate other internal resources, i.e.,
  * a {@link Navigator}).
  * 
  * @author simpsons
  * 
- * @param <C> the context type
+ * @param <C> the service context type
+ * 
+ * @see PathConfiguration#recognize(java.util.Map)
  */
 public final class PathContext<C> {
     private final C instance;

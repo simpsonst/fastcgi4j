@@ -49,7 +49,11 @@ JARDEPS_MERGEDIR=src/merge
 ## developers operating in a single role.  There's usually room for
 ## improvement.
 
-
+## These classes are extracted from util, allowing implementations
+## without dependency on the entire util jar.
+SELECTED_JARS += fastcgi4j_pathinst
+trees_fastcgi4j_pathinst += pathinst
+roots_pathinst += $(found_pathinst)
 
 ## These classes have some general utility in building FastCGI
 ## applications, but have no dependency on them.  They include MIME
@@ -58,6 +62,8 @@ JARDEPS_MERGEDIR=src/merge
 SELECTED_JARS += fastcgi4j_util
 trees_fastcgi4j_util += util
 roots_util += $(found_util)
+deps_util += pathinst
+files_util/uk.ac.lancs.cgi.path += default-ports.properties
 
 ## These classes define the FastCGI roles and their contexts.  Role
 ## and framework implementations need these.  Stakeholders: role,
@@ -184,6 +190,7 @@ deps_demos += augctxt
 deps_demos += app
 deps_demos += engine
 deps_demos += util
+deps_demos += pathinst
 
 ## These are unit tests.  Stakeholders: engine, transport
 jars += tests
@@ -192,6 +199,7 @@ deps_tests += role
 deps_tests += augctxt
 deps_tests += app
 deps_tests += stdeng
+deps_tests += pathinst
 deps_tests += util
 
 jars += $(SELECTED_JARS)
@@ -228,6 +236,7 @@ DOC_PKGS += uk.ac.lancs.http.encoding
 DOC_PKGS += uk.ac.lancs.http.field
 DOC_PKGS += uk.ac.lancs.cgi
 DOC_PKGS += uk.ac.lancs.cgi.path
+DOC_PKGS += uk.ac.lancs.cgi.path.inst
 DOC_PKGS += uk.ac.lancs.fastcgi.app
 DOC_PKGS += uk.ac.lancs.fastcgi.engine
 DOC_PKGS += uk.ac.lancs.fastcgi.engine.std
@@ -291,6 +300,7 @@ clean:: tidy
 distclean:: blank
 	$(RM) VERSION BUILD
 
+test_suite += uk.ac.lancs.cgi.path.TestPathConfig
 test_suite += uk.ac.lancs.io.infpipe.TestCachePiper
 test_suite += uk.ac.lancs.http.cache.TestCacheControl
 

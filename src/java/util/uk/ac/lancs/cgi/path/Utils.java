@@ -358,6 +358,8 @@ class Utils {
      * <p>
      * Only HTTP is recognized, and the value of <samp>HTTP_HOST</samp>
      * specifies both the host and port.
+     * 
+     * @param defaultPorts the case-insensitive mapping to default ports
      *
      * @param params CGI parameters
      *
@@ -371,7 +373,9 @@ class Utils {
      * @throws IllegalArgumentException if
      * <samp>{@value CGIParameters#SERVER_PROTOCOL}</samp> is malformed
      */
-    static URI getInternalServer(Map<? super String, ? extends String> params) {
+    static URI
+        getInternalServer(Map<? super String, ? extends Number> defaultPorts,
+                          Map<? super String, ? extends String> params) {
         /* Identify the protocol and version. */
         String protocolText =
             Objects.requireNonNull(params.get(CGIParameters.SERVER_PROTOCOL),
@@ -386,24 +390,25 @@ class Utils {
              * for the scheme. */
             result.append(params.get(CGIParameters.SERVER_NAME));
             int port = Integer.parseInt(params.get(CGIParameters.SERVER_PORT));
-            if (port != defaultPort(scheme)) result.append(':').append(port);
+            if (port != defaultPort(defaultPorts, scheme))
+                result.append(':').append(port);
         }
         return URI.create(result.toString());
     }
 
     /**
      * Get the default port for a given scheme.
+     * 
+     * @param defaultPorts the case-insensitive mapping to default ports
      *
      * @param scheme the scheme
      *
      * @return the default port; or <code>-1</code> if unknown
      */
-    static int defaultPort(String scheme) {
-        return switch (scheme) {
-        case "http" -> 80;
-        case "https" -> 443;
-        default -> -1;
-        };
+    static int defaultPort(Map<? super String, ? extends Number> defaultPorts,
+                           String scheme) {
+        Number port = defaultPorts.get(scheme);
+        return port == null ? -1 : port.intValue();
     }
 
     private Utils() {}

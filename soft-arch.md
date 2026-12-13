@@ -13,6 +13,7 @@ The library distributes FastCGI functionality across the following Java source t
 - `env` exposes environmental controls, including those mandated by FastCGI, as well as some defined by this library.
 - `app` defines an application shell, binding role implementations to transports, engines and engine threading, based on command-line arguments and environmental configuration.
 - `util` provides libraries not specific to FastCGI that nonetheless could be useful to implementations of transports, engines and applications.
+- `pathinst` provides a small abstraction for loading service instance context from arbitrary configuration.
 - `augctxt` uses some of those libraries to provided augmented session contexts, including one specifically for HTTP, supporting namespaced fields according to RFC2774.
 
 The following trees provide plug-ins for the various frameworks:
@@ -39,22 +40,23 @@ For example, `fastcgi4j_proto.jar` contains only the compiled `proto` tree.
 
 ## Internal dependencies
 
-`util`, `role`, `proto`, `env` and `transport` each have no compile-time dependency on other trees.
+`pathinst`, `role`, `proto`, `env` and `transport` each have no compile-time dependency on other trees.
 Here are the other trees' dependencies:
 
-| tree      | `app` | `augctxt` | `engine` | `env` | `proto` | `role` | `stdeng` | `threads` | `transport` | `util` |
-|-----------|-------|-----------|----------|-------|---------|--------|----------|-----------|-------------|--------|
-| `app`     | -     | -         | yes      | -     | -       | yes    | -        | -         | yes         | -      |
-| `augctxt` | -     | -         | -        | -     | -       | yes    | -        | -         | -           | yes    |
-| `engine`  | -     | -         | -        | -     | -       | yes    | -        | -         | yes         | -      |
-| `iis`     | -     | -         | -        | -     | -       | -      | -        | -         | yes         | -      |
-| `inet`    | -     | -         | -        | yes   | -       | -      | -        | -         | yes         | -      |
-| `inherit` | -     | -         | -        | yes   | -       | -      | -        | -         | yes         | -      |
-| `soft`    | -     | -         | yes      | -     | -       | -      | -        | yes       | -           | -      |
-| `stdeng`  | -     | -         | yes      | -     | yes     | yes    | -        | yes       | yes         | yes    |
-| `threads` | -     | -         | yes      | -     | -       | -      | -        | -         | -           | -      |
-| `demos`   | yes   | yes       | yes*     | -     | -       | yes    | -        | -         | yes*        | yes    |
-| `unix`    | -     | -         | -        | yes   | -       | -      | -        | -         | yes         | -      |
+| tree      | `app` | `augctxt` | `engine` | `env` | `pathinst` | `proto` | `role` | `stdeng` | `threads` | `transport` | `util` |
+|-----------|-------|-----------|----------|-------|------------|---------|--------|----------|-----------|-------------|--------|
+| `app`     | -     | -         | yes      | -     | -          | -       | yes    | -        | -         | yes         | -      |
+| `augctxt` | -     | -         | -        | -     | -          | -       | yes    | -        | -         | -           | yes    |
+| `engine`  | -     | -         | -        | -     | -          | -       | yes    | -        | -         | yes         | -      |
+| `iis`     | -     | -         | -        | -     | -          | -       | -      | -        | -         | yes         | -      |
+| `inet`    | -     | -         | -        | yes   | -          | -       | -      | -        | -         | yes         | -      |
+| `inherit` | -     | -         | -        | yes   | -          | -       | -      | -        | -         | yes         | -      |
+| `soft`    | -     | -         | yes      | -     | -          | -       | -      | -        | yes       | -           | -      |
+| `stdeng`  | -     | -         | yes      | -     | -          | yes     | yes    | -        | yes       | yes         | yes    |
+| `threads` | -     | -         | yes      | -     | -          | -       | -      | -        | -         | -           | -      |
+| `demos`   | yes   | yes       | yes*     | -     | yes        | -       | yes    | -        | -         | yes*        | yes    |
+| `unix`    | -     | -         | -        | yes   | -          | -       | -      | -        | -         | yes         | -      |
+| `util`    | -     | -         | -        | -     | yes        | -       | -      | -        | -         | -           | -      |
 
 *Note that `demos` includes some applications that divert around the application abstraction in `app`, and so consequently need access to `engine` and `transport`.
 Ordinary applications do not normally need these to compile.

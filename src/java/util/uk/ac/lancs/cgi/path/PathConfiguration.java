@@ -38,81 +38,70 @@
 
 package uk.ac.lancs.cgi.path;
 
+import java.io.IOException;
 import java.net.URI;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Properties;
-import java.util.function.Function;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import java.util.TreeMap;
 import java.util.stream.Stream;
 import uk.ac.lancs.cgi.CGIParameters;
+import uk.ac.lancs.cgi.path.inst.Detector;
+import uk.ac.lancs.cgi.path.inst.Repository;
 
 /**
- * Understands how to navigate based on future invocations of a service.
- * Each service has a context of a given application-specific type,
- * which is the type parameter of this class, and could be used (for
- * example) to point each instance at a different database, or root of a
- * directory structure. Each service also has an internal prefix and an
- * external one. A {@link PathConfiguration} can recognize the internal
- * prefix expressed as various CGI parameters, and map them to a
- * {@link PathContext}, which provides both the external prefix and the
- * application-defined context.
+ * Recognizes an internal service identifier from CGI parameters, and
+ * maps it to a service context and a navigational context encapsulating
+ * the corresponding external service identifier and service resource
+ * path. See {@link uk.ac.lancs.cgi.path} for definitions of these
+ * terms.
  * 
  * <p>
- * For example, if an application is externally accessible through this
- * prefix:
- * 
- * <pre>
- * https://example.org
- * </pre>
- * 
- * <p>
- * &hellip;but that is just a reverse proxy onto this internal prefix:
- * 
- * <pre>
- * http://backend.local:3000/foo
- * </pre>
+ * Although only a single service instance might typically be deployed
+ * in practice, a single {@link PathConfiguration} can support multiple
+ * mappings to distinct instances within the same application process. A
+ * tuple of the external prefix, the internal prefix and the service
+ * context form a single mapping.
  * 
  * <p>
- * &hellip;and the application receives a request for:
- * 
- * <pre>
- * http://backend.local:3000/foo/bar/baz
- * </pre>
- * 
- * <p>
- * &hellip;then a {@link PathConfiguration} can be created to map from
- * that to the external URI:
- * 
- * <pre>
- * https://example.org/bar/baz
- * </pre>
+ * A single {@link PathConfiguration} can be constructed during
+ * application start-up (in
+ * {@link uk.ac.lancs.fastcgi.app.FastCGIApplication#init(uk.ac.lancs.fastcgi.app.FastCGIConfiguration, String[])},
+ * for example), configured with multiple mappings from internal prefix
+ * to external prefix and instance context. All instance contexts must
+ * be created at this point, and so all instances are effectively
+ * running concurrently within the lifetime of the application process.
  * 
  * <p>
- * &hellip;as well as to any application-specific context that helps the
- * application to fulfil requests under <samp>https://example.org</samp>
- * as opposed to (say) <samp>https://example.com</samp>, which could be
- * forwarded via a distinct reverse proxy. Multiple such mappings can be
- * defined in a single {@link PathConfiguration}.
+ * The same {@link PathConfiguration} can be used in all FastCGI
+ * requests in the same application process. Passing the CGI parameters
+ * to {@link PathConfiguration#recognize(Map)} yields the corresponding
+ * service context and a navigator allowing the instance to know which
+ * internal resource is being accessed, and to refer to its own
+ * resources as absolute or relative URIs.
  * 
  * <p>
- * A context for each instance is defined by a call to
- * {@link Builder#instance(Object, String, String)}, and multiple
- * contexts can be defined from Java properties with
- * {@link Builder#instances(Properties, String, Function)}. Such
- * contexts must be created before the {@link PathConfiguration} is
- * created, so this class is intended for static instances at irregular
- * paths. For something more regular, the application can perform its
- * own context search internally, which makes this class redundant
- * (except perhaps for making a single instance).
+ * Creation of a {@link PathConfiguration} begins with {@link #start()},
+ * followed by either multiple calls to
+ * {@link Builder#instance(Object, String, String)}, or a typically a
+ * single call to {@link Builder#detect(Detector)}. These populate the
+ * builder with one or more instance contexts and their associated
+ * internal and external service prefixes. As a single call is usually
+ * sufficient, {@link #detect(Detector)} is provided as a convenience.
+ * 
+ * <p>
+ * {@link PropertyInstances} provides a means to define instances
+ * through Java properties.
  * 
  * @author simpsons
  * 
- * @param <C> the context type
+ * @param <C> the service context type
+ * 
+ * @see uk.ac.lancs.cgi.path
  */
 public final class PathConfiguration<C> {
     private static class Instance<C> {
@@ -130,92 +119,113 @@ public final class PathConfiguration<C> {
     }
 
     /**
-     * Creates navigation in stages.
+     * Creates navigation in stages. Use {@link #start()} to create a
+     * blank builder, then invoke other methods to populate it. Finally,
+     * call {@link #create()} to produce the required path
+     * configuration.
      * 
-     * @param <C> the context type
+     * <p>
+     * For example, if the service context type is {@code MyAppCtxt},
+     * whose constructor takes properties and a path, one could write:
+     * 
+     * <pre class="java">
+     * private final PathConfiguration&lt;MyAppCtxt&gt; pathConfig;
+     * 
+     * // constructor arguments
+     * Properties props;
+     * String prefix;
+     * Path home;
+     * 
+     * var insts =
+     *     PropertyInstances.fromAdjacent(props, prefix, props,
+     *                                    p -> new MyAppCtxt(p, home));
+     * pathConfig =
+     *     PathConfiguration.&lt;MyAppCtxt&gt;start()
+     *                      .detect(insts).create();
+     * </pre>
+     * 
+     * @param <C> the service context type
+     * 
+     * @see PropertyInstances
      */
     public static final class Builder<C> {
-        private Function<? super Map<? super String, ? extends String>,
-                         ? extends String> scriptFilename =
-                             m -> m.get(CGIParameters.SCRIPT_FILENAME);
-
-        private Function<? super Map<? super String, ? extends String>,
-                         ? extends String> pathInfo =
-                             m -> m.get(CGIParameters.PATH_INFO);
-
-        private Function<? super Map<? super String, ? extends String>,
-                         ? extends String> scriptName =
-                             m -> m.get(CGIParameters.SCRIPT_NAME);
-
         private final Map<URI, Map<List<String>, Instance<C>>> instances =
             new HashMap<>();
 
-        Builder() {}
+        private final Map<String, Integer> defaultPorts =
+            new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+
+        Builder() {
+            Properties portProps = new Properties();
+            try (var in =
+                Builder.class.getResourceAsStream("default-ports.properties")) {
+                portProps.load(in);
+            } catch (IOException ex) {
+                throw new AssertionError("unreachable", ex);
+            }
+            defaultPorts(portProps);
+        }
 
         /**
-         * Specify how to obtain the script filename from CGI
-         * parameters.
+         * Recognize additional default ports in Java properties. Each
+         * key is taken as a protocol or scheme name, and the value as a
+         * port number. Entries with values that do not parse as such
+         * are silently ignored.
          * 
-         * @param func a function taking CGI parameters and returning
-         * the script filename
+         * @param props properties defining additional ports
          * 
-         * @return this builder
+         * @return this object
          */
-        public Builder<C>
-            scriptFilename(Function<? super Map<? super String,
-                                                ? extends String>,
-                                    ? extends String> func) {
-            this.scriptFilename = Objects.requireNonNull(func, "func");
+        public Builder<C> defaultPorts(Properties props) {
+            for (var name : props.stringPropertyNames()) {
+                var text = props.getProperty(name);
+                try {
+                    var port = Integer.parseInt(text);
+                    if (port <= 0 || port > 65535) continue;
+                    defaultPorts.put(name, port);
+                } catch (NumberFormatException ex) {
+                    // Ignore bad lines.
+                }
+            }
             return this;
         }
 
         /**
-         * Specify how to obtain the script name from CGI parameters.
+         * Specify all instances detected by a detector.
+         * {@link Detector#detect(Repository)} is invoked, passing it a
+         * delegate of {@link #instance(Object, String, String)}, and
+         * inviting the detector to call that method as many times as it
+         * sees fit.
          * 
-         * @param func a function taking CGI parameters and returning
-         * the script name
+         * @param detector the detector of instances
          * 
-         * @return this builder
-         * 
-         * @see <a href=
-         * "https://datatracker.ietf.org/doc/html/rfc3875#section-4.1.13">RFC3875
-         * Section 4.1.13</a>
+         * @return this object
          */
-        public Builder<C>
-            scriptName(Function<? super Map<? super String, ? extends String>,
-                                ? extends String> func) {
-            this.scriptName = Objects.requireNonNull(func, "func");
-            return this;
-        }
-
-        /**
-         * Specify how to obtain the path information from CGI
-         * parameters.
-         * 
-         * @param func a function taking CGI parameters and returning
-         * the path information, or {@code null} if not available
-         * 
-         * @return this builder
-         * 
-         * @see <a href=
-         * "https://datatracker.ietf.org/doc/html/rfc3875section-4.1.5">RFC3875
-         * Section 4.1.5</a>
-         */
-        public Builder<C>
-            pathInfo(Function<? super Map<? super String, ? extends String>,
-                              ? extends String> func) {
-            this.pathInfo = Objects.requireNonNull(func, "func");
+        public Builder<C> detect(Detector<? extends C> detector) {
+            detector.detect(this::instance);
             return this;
         }
 
         /**
          * Specify an instance of the service.
          * 
+         * <p>
+         * Note that the provided strings are taken to be URI
+         * <em>prefixes</em>, not URIs, i.e., the virtual path is not
+         * treated as a mere <em>lexical</em> prefix. In other words, to
+         * match an incoming request, the next character if present must
+         * be a forward slash. Provided prefixes are normalized by
+         * removing a trailing slash, so
+         * <samp>http://example.org/script/name/</samp> is converted to
+         * <samp>http://example.org/script/name</samp>, for example.
+         * 
+         * @see uk.ac.lancs.cgi.path
+         * 
          * @param context the instance context
          * 
-         * @param externalService the external service URI prefix
+         * @param externalService the external service identifier
          * 
-         * @param internalService the internal service URI prefix
+         * @param internalService the internal service identifier
          * 
          * @return this object
          * 
@@ -243,100 +253,6 @@ public final class PathConfiguration<C> {
         }
 
         /**
-         * Specify multiple instances of the service from a subset of
-         * properties. Every property with a name matching
-         * <samp><var>prefix</var><var>instance</var>.external</samp>
-         * specifies an external URI prefix for <var>instance</var>. A
-         * corresponding property called
-         * <samp><var>prefix</var><var>instance</var>.internal</samp>
-         * may be set to specify an internal URI prefix for the
-         * instance, but it is assumed to be the same as the external
-         * URI prefix. The <var>instance</var> string is mapped to the
-         * application-specified instance type through
-         * <samp>instanceMap</samp>.
-         * 
-         * <p>
-         * For example, with an empty prefix, the following properties
-         * will result in invocations to {@code instanceMap} with
-         * <samp>apache</samp> and <samp>nginx</samp>, and will result
-         * in a {@link PathConfiguration} recognizing invocations under
-         * <samp>http://localhost/test</samp> and
-         * <samp>http://localhost:8000/test</samp>, yielding
-         * {@link Navigator}s within
-         * <samp>https://foo.example.com</samp> and
-         * <samp>https://bar.example.com</samp> respectively:
-         * 
-         * <pre class="java-props">
-         * apache.internal=http://localhost/test
-         * apache.external=https://foo.example.com
-         * apache.db.conf=/etc/myapp.d/apache.properties
-         * apache.db.creds=/etc/myapp.d/secrets/apache.properties
-         * nginx.internal=http://localhost:8000/test
-         * nginx.external=https://bar.example.com
-         * nginx.db.conf=/etc/myapp.d/nginx.properties
-         * nginx.db.creds=/etc/myapp.d/secrets/nginx.properties
-         * </pre>
-         * 
-         * <p>
-         * Note that the virtual paths of the URIs are taken to be
-         * <em>path</em> prefixes, not <em>lexical</em> prefixes, i.e.,
-         * to match an incoming request, the next character if present
-         * must be a forward slash. If the configured prefix ends with a
-         * slash, it is normalized by removing it.
-         * 
-         * <p>
-         * Other properties in the file are ignored, but the instance
-         * mapping can use the supplied <var>instance</var> string to
-         * select configuration from the same source featuring that
-         * prefix.
-         * {@link #copySubproperties(Properties, String, Properties)} is
-         * provided as a convenience for selecting sub-properties with a
-         * given prefix. One could use a method like this to provide the
-         * instance mapping, for example (where
-         * <code class="java">MyAppContext</code> is the context type):
-         * 
-         * <pre class="java">
-         * static Function&lt;String, MyAppContext&gt;
-         *   makerFor(Properties props, String prefix, Path base) {
-         *   return s -&gt; {
-         *     var subs =
-         *         PathConfiguration.copySubproperties(props,
-         *                                             prefix + s + ".",
-         *                                             props);
-         *     return new MyAppContext(subs, base);
-         *   };
-         * }
-         * </pre>
-         * 
-         * @param props container of the properties
-         * 
-         * @param prefix prefix of property names to match
-         * 
-         * @param instanceMap a mapping from extracted instance name to
-         * context
-         * 
-         * @return this object
-         * 
-         * @throws NullPointerException if the mapping returns
-         * {@code null}
-         */
-        public Builder<C> instances(Properties props, String prefix,
-                                    Function<? super String, C> instanceMap) {
-            Pattern pat = Pattern
-                .compile("^" + Pattern.quote(prefix) + "(.*)" + "\\.external$");
-            for (var exk : props.stringPropertyNames()) {
-                Matcher m = pat.matcher(exk);
-                if (!m.matches()) continue;
-                String name = m.group(1);
-                var ink = prefix + name + ".internal";
-                String exv = props.getProperty(exk);
-                String inv = props.getProperty(ink, exv);
-                instance(instanceMap.apply(name), exv, inv);
-            }
-            return this;
-        }
-
-        /**
          * Create the navigation using the current configuration.
          * 
          * @return the new navigation
@@ -344,49 +260,58 @@ public final class PathConfiguration<C> {
          * @constructor
          */
         public PathConfiguration<C> create() {
-            return new PathConfiguration<>(scriptFilename, pathInfo, scriptName,
-                                           Map.copyOf(instances));
+            return new PathConfiguration<>(Map.copyOf(instances),
+                                           Map.copyOf(defaultPorts));
         }
     }
 
     /**
-     * Generate a subset of properties with a common prefix. The prefix
-     * is removed, so if the prefix is <samp>foo.</samp>, and the source
-     * properties include <samp>foo.bar.baz</samp>, the result will
-     * contain <samp>bar.baz</samp> with the same value.
+     * Construct a path configuration with multiple instances of the
+     * service using arbitrary detectors.
      * 
-     * <p>
-     * A new {@link Properties} object is created (not merely a view of
-     * the source properties), copying only fields matching the given
-     * prefix.
+     * @implNote This method is provided as a convenience for using a
+     * builder with several calls to {@link Builder#detect(Detector)}.
      * 
-     * @param props the source properties
+     * @param <C> the service context type
      * 
-     * @param prefix the prefix to filter properties, and to be removed
-     * from the resultant properties' names
+     * @param detectors the detectors of instances
      * 
-     * @param backup properties used to back up the generated ones; or
-     * {@code null} if not required
+     * @return configuration recognizing all the detected instances
      * 
-     * @return the sub-properties
+     * @constructor
      */
-    public static Properties copySubproperties(Properties props, String prefix,
-                                               Properties backup) {
-        final int len = prefix.length();
-        Properties result = new Properties(backup);
-        for (String inKey : props.stringPropertyNames()) {
-            if (!inKey.startsWith(prefix)) continue;
-            String value = props.getProperty(inKey);
-            String outKey = inKey.substring(len);
-            result.setProperty(outKey, value);
-        }
-        return result;
+    public static <C> PathConfiguration<C>
+        detect(Collection<? extends Detector<? extends C>> detectors) {
+        var builder = PathConfiguration.<C>start();
+        for (var detector : detectors)
+            builder.detect(detector);
+        return builder.create();
+    }
+
+    /**
+     * Construct a path configuration with multiple instances of the
+     * service using an arbitrary detector.
+     * 
+     * @implNote This method is provided as a convenience for using a
+     * builder with a single call to {@link Builder#detect(Detector)}.
+     * 
+     * @param <C> the service context type
+     * 
+     * @param detector the detector of instances
+     * 
+     * @return configuration recognizing all the detected instances
+     * 
+     * @constructor
+     */
+    public static <C> PathConfiguration<C>
+        detect(Detector<? extends C> detector) {
+        return PathConfiguration.<C>start().detect(detector).create();
     }
 
     /**
      * Start building navigation.
      * 
-     * @param <C> the context type
+     * @param <C> the service context type
      * 
      * @return a fresh builder
      * 
@@ -396,29 +321,15 @@ public final class PathConfiguration<C> {
         return new Builder<>();
     }
 
-    PathConfiguration(Function<? super Map<? super String, ? extends String>,
-                               ? extends String> scriptFilename,
-                      Function<? super Map<? super String, ? extends String>,
-                               ? extends String> pathInfo,
-                      Function<? super Map<? super String, ? extends String>,
-                               ? extends String> scriptName,
-                      Map<URI, Map<List<String>, Instance<C>>> instances) {
-        this.scriptFilename = scriptFilename;
-        this.pathInfo = pathInfo;
-        this.scriptName = scriptName;
+    PathConfiguration(Map<URI, Map<List<String>, Instance<C>>> instances,
+                      Map<String, Integer> defaultPorts) {
         this.instances = instances;
+        this.defaultPorts = defaultPorts;
     }
 
-    private final Function<? super Map<? super String, ? extends String>,
-                           ? extends String> scriptFilename;
-
-    private final Function<? super Map<? super String, ? extends String>,
-                           ? extends String> pathInfo;
-
-    private final Function<? super Map<? super String, ? extends String>,
-                           ? extends String> scriptName;
-
     private final Map<URI, Map<List<String>, Instance<C>>> instances;
+
+    private final Map<String, Integer> defaultPorts;
 
     /**
      * Get a collection of all instances' contexts.
@@ -430,10 +341,132 @@ public final class PathConfiguration<C> {
             .flatMap(Collection::stream).map(i -> i.context).toList();
     }
 
+    private static final String APACHE_PROXY_SCHEME = "proxy";
+
     /**
-     * Get the path context for a CGI context. The result can in turn
-     * provide a navigator and the application context corresponding to
-     * the provided CGI context.
+     * Get the path context for a CGI context. The CGI context for a
+     * given request is used to match a the internal service identifier
+     * provided earlier as the third argument to
+     * {@link Builder#instance(Object, String, String)}. The first
+     * argument is an application-defined service context, and the
+     * second is external service identifier, which is the basis for
+     * building a {@link Navigator}. The {@link PathContext} returned by
+     * <em>this</em> call provides both of these.
+     * 
+     * <p>
+     * A {@link PathContext} is returned yielding:
+     * 
+     * <ul>
+     * 
+     * <li>a possibly {@code null} service context through
+     * {@link PathContext#instance()}; and
+     * 
+     * <li>a {@linkplain Navigator navigator} accessible through
+     * {@link PathContext#navigator()}, based on the calculated external
+     * URI used to invoke the application. The external service
+     * identifier can be obtained with <code class=
+     * "java">{@linkplain PathContext#navigator() navigator}().{@linkplain Navigator#locate(String) locate}("").{@linkplain PathReference#absolute() absolute()}</code>,
+     * and elements of the path to the application resource are
+     * accessible through <code class=
+     * "java">{@linkplain PathContext#navigator() navigator}().{@linkplain Navigator#resourceElements() resourceElements}()</code>.
+     * 
+     * </ul>
+     * 
+     * <p>
+     * The resolution process is as follows:
+     * 
+     * <ol>
+     * 
+     * <li>
+     * <p>
+     * The path info and script name are extracted from the CGI
+     * parameters <samp>{@value "%s" CGIParameters#PATH_INFO}</samp> and
+     * <samp>{@value "%s" CGIParameters#SCRIPT_NAME}</samp>
+     * respectively.
+     * 
+     * <li>
+     * <p>
+     * The script name is split on forward slashes into path elements.
+     * Empty elements are removed, so a script name of
+     * <samp>/foo/bar/baz</samp> becomes the list <samp>foo</samp>,
+     * <samp>bar</samp>, <samp>baz</samp>.
+     * 
+     * <li>
+     * <p>
+     * One of the following happens:
+     * 
+     * <ul>
+     * 
+     * <li>
+     * <p>
+     * If the path info is not {@code null}, it is split into path
+     * elements (with leading and trailing empty elements preserved).
+     * This will form the {@linkplain Navigator#resourceElements()
+     * service resource path}. The elements of the script name will be
+     * used unchanged in the search process below.
+     * 
+     * <li>
+     * <p>
+     * If the path info is {@code null}, the script filename is
+     * extracted from the CGI parameter <samp>{@value "%s"
+     * CGIParameters#SCRIPT_FILENAME}</samp>, and parsed as a URI. If
+     * the scheme is <samp>{@value #APACHE_PROXY_SCHEME}</samp>, the
+     * whole raw scheme-specific part of the URI is parsed as another
+     * URI, and its decoded path is split on slashes with empty elements
+     * removed.
+     * 
+     * <p>
+     * If the last element of that sequence is identical to the last
+     * element of the script name's sequence, it is removed from both
+     * sequences. This is repeated until the last elements differ, or
+     * either sequence runs out of elements.
+     * 
+     * <p>
+     * The elements that were removed will later will form the
+     * {@linkplain Navigator#resourceElements() service resource
+     * identifier}.
+     * 
+     * <li>
+     * <p>
+     * If the path info is {@code null}, and the script filename scheme
+     * is not {@value #APACHE_PROXY_SCHEME}, the
+     * {@linkplain Navigator#resourceElements() service resource
+     * identifier} will be an empty list.
+     * 
+     * </ul>
+     * 
+     * <li>
+     * <p>
+     * A server-specific internal service identifier is constructed from
+     * the CGI parameters, and then remaining elements of the script
+     * name sequence are appended as path elements. This URI prefix is
+     * matched against registered internal service identifiers to
+     * identify a service context. If no context is found, a
+     * server-independent internal service identifier is constructed by
+     * ignoring scheme, host and port parts, and another match is
+     * attempted.
+     * 
+     * <li>
+     * <p>
+     * One of the following results is returned:
+     * 
+     * <ul>
+     * 
+     * <li>
+     * <p>
+     * If no instance is found, the service context will be
+     * {@code null}, and the external service identifier is the
+     * server-specific internal service identifier.
+     * 
+     * <li>
+     * <p>
+     * If an instance is found (along with a corresponding external
+     * service identifier), it will be provided as the service context,
+     * and the external service identifier is that found with it.
+     * 
+     * </ul>
+     * 
+     * </ol>
      * 
      * @param params the CGI parameters defining the context
      * 
@@ -445,69 +478,95 @@ public final class PathConfiguration<C> {
         recognize(Map<? super String, ? extends String> params) {
         /* Determine from the local environment the correct internal
          * script name and path info. */
-        final URI scriptFilename =
-            URI.create(this.scriptFilename.apply(params));
-        String pathInfo = this.pathInfo.apply(params);
-        String scriptName = this.scriptName.apply(params);
+        final String pathInfo = params.get(CGIParameters.PATH_INFO);
+        final String scriptName = params.get(CGIParameters.SCRIPT_NAME);
+
+        List<String> scriptElems = Utils.decomposePathPrefix(scriptName);
+        int scriptLen = scriptElems.size();
+        final List<String> resource;
         do {
             if (pathInfo != null) {
-                /* scriptName and pathInfo are just fine and dandy. */
+                /* The virtual path has already been split into the
+                 * script name and the path info. This is true for at
+                 * least Apache using handler fcgid-script. */
+                resource = Utils.decomposeInternalPath(pathInfo);
                 break;
             }
 
-            if ("proxy".equalsIgnoreCase(scriptFilename.getScheme())) {
+            final URI scriptFilename =
+                URI.create(params.get(CGIParameters.SCRIPT_FILENAME));
+            if (APACHE_PROXY_SCHEME
+                .equalsIgnoreCase(scriptFilename.getScheme())) {
                 final URI ssp =
                     URI.create(scriptFilename.getRawSchemeSpecificPart());
-                final String virtualPath = ssp.getPath();
-                if (scriptName.endsWith(virtualPath)) {
-                    scriptName = scriptName
-                        .substring(0,
-                                   scriptName.length() - virtualPath.length());
-                    pathInfo = virtualPath;
-                    break;
+                /* Apache ProxyPass is probably being used. As an
+                 * example, take ssp as
+                 * <fcgi://localhost:8000/main/a/b/c>. Suppose a leading
+                 * part of this is the second argument to ProxyPass,
+                 * e.g. <fcgi://localhost:8000/main>, and the first
+                 * argument is /server/part, with the script name being
+                 * /server/part/a/b/c. */
+                /* passPath is ["main", "a", "b", "c"]. */
+                var passPath = Utils.decomposePathPrefix(ssp.getPath());
+                final int passLen = passPath.size();
+                int i = 0;
+                while (i < scriptLen && i < passLen) {
+                    var scriptElem = scriptElems.get(scriptLen - i - 1);
+                    var passElem = passPath.get(passLen - i - 1);
+                    if (!scriptElem.equals(passElem)) break;
+                    i++;
                 }
+                /* We should now be able to identify the script as
+                 * /server/part (the first ProxyPass argument), and the
+                 * path within it as /a/b/c. */
+                resource =
+                    Stream
+                        .concat(Stream.of(""), scriptElems
+                            .subList(scriptLen - i, scriptLen).stream())
+                        .toList();
+                scriptElems = scriptElems.subList(0, scriptLen - i);
+                break;
             }
-            pathInfo = "";
+
+            /* We'll just have to deal with having no path info. */
+            resource = Collections.emptyList();
         } while (false);
 
-        /* Get the local server identity. See if we have any entries for
-         * it. */
-        final URI internalServer = Utils.getInternalServer(params).resolve("/");
+        /* Get the local server identity, and see if we have any entries
+         * for it. */
+        final URI internalServer =
+            Utils.getInternalServer(defaultPorts, params).resolve("/");
         var sm = instances.get(internalServer);
 
-        /* Combine the script name with the local server details,
-         * gradually shortening the path until we get a match. */
-        final List<String> scriptElems = Utils.decomposePathPrefix(scriptName);
-        Instance<C> instance = null;
-        List<String> remainder = null;
-        List<String> prior;
-        if (sm != null) {
-            final int scriptLen = scriptElems.size();
-            for (int i = 0; i <= scriptLen && instance == null; i++) {
-                prior = scriptElems.subList(0, scriptLen - i);
-                remainder = scriptElems.subList(scriptLen - i, scriptLen);
-                instance = sm.get(prior);
-            }
-        }
-
+        /* Combine the script name with the local server details, to see
+         * if we get a match. */
         final C ctxt;
         final URI server;
         final List<String> script;
+        Instance<C> instance = null;
+
+        /* Try the matching server, if available. */
+        if (sm != null) instance = sm.get(scriptElems);
+
+        /* Try the anonymous server, if available. */
+        if (instance == null) {
+            sm = instances.get(ANON_SERVER);
+            if (sm != null) instance = sm.get(scriptElems);
+        }
         if (instance == null) {
             ctxt = null;
             server = internalServer;
             script = scriptElems;
         } else {
-            assert remainder != null;
             ctxt = instance.context;
             server = instance.server;
-            script = Stream.concat(instance.prefix.stream(), remainder.stream())
-                .toList();
+            script = instance.prefix;
         }
 
-        List<String> resource = Utils.decomposeInternalPath(pathInfo);
         return new PathContext<>(ctxt, server, script, resource);
     }
+
+    private static final URI ANON_SERVER = URI.create("/");
 
     /**
      * @hidden
@@ -518,12 +577,12 @@ public final class PathConfiguration<C> {
         props.setProperty("main.external", "https://example.com/zarquon");
         props.setProperty("main.internal", "http://backend.local:3000/foo/bar");
         PathConfiguration<String> pathConfig = PathConfiguration.<String>start()
-            .instances(props, "", s -> s).create();
+            .detect(PropertyInstances.from(props, "", s -> s)).create();
 
         /* Invocation stage */
         Map<String, String> params = new HashMap<>();
         params.put("REQUEST_SCHEME", "http");
-        params.put("SCRIPT_NAME", "/foo/bar/baz");
+        params.put("SCRIPT_NAME", "/foo/bar");
         params.put("SCRIPT_FILENAME", "/var/www/html/foo/bar/baz");
         params.put("PATH_INFO", "/a/b/c");
         params.put("SERVER_PROTOCOL", "HTTP/1.1");
