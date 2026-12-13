@@ -96,8 +96,8 @@ public interface Navigator {
     PathReference locate(String path);
 
     /**
-     * Identify the resource as a slash-separated string. This is a
-     * possibly empty sequence of path elements, each prefixed by a
+     * Identify the service resource as a slash-separated string. This
+     * is a possibly empty sequence of path elements, each prefixed by a
      * forward slash, e.g., the empty string (identifying the service
      * root) or <samp>/foo/bar/baz</samp>. The last path element may be
      * empty, e.g., <samp>/foo/bar/baz/</samp> or <samp>/</samp>.
@@ -113,14 +113,14 @@ public interface Navigator {
     }
 
     /**
-     * Identify the resource as a sequence of path elements.
+     * Identify the service resource as a sequence of path elements.
      * 
      * @return an immutable list beginning with an empty element
      */
     List<String> resourceElements();
 
     /**
-     * Match the resource against a regular expression.
+     * Match the service resource path against a regular expression.
      * 
      * @param pattern the regular expression
      * 

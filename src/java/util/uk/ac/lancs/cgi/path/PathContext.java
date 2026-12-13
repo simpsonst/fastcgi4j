@@ -47,12 +47,12 @@ import java.util.logging.Logger;
 import java.util.stream.Collectors;
 
 /**
- * Holds the context a service instance based on the path under which it
- * was invoked. This consists of knowing which instance of the service
- * has been invoked (i.e., a context of an application-specific type
- * {@code <C>}), and knowing which resource within the instance has been
- * invoked (and therefore how to locate other internal resources, i.e.,
- * a {@link Navigator}).
+ * Holds the context of a service instance based on the path under which
+ * it was invoked. This consists of knowing which instance of the
+ * service has been invoked (i.e., a context of an application-specific
+ * type {@code <C>}), and knowing which resource within the instance has
+ * been invoked (and therefore how to locate other internal resources,
+ * i.e., a {@link Navigator}).
  * 
  * @author simpsons
  * 
@@ -100,9 +100,9 @@ public final class PathContext<C> {
      * @param script the path elements identifying the service instance;
      * may be empty
      * 
-     * @param resource the path elements identifying the resource within
-     * the service, beginning with an empty element, and optionally
-     * ending with an additional empty element to refer to a
+     * @param resource the path elements identifying the service
+     * resource within the service, beginning with an empty element, and
+     * optionally ending with an additional empty element to refer to a
      * directory-like path
      */
     PathContext(C instance, URI server, List<? extends String> script,
