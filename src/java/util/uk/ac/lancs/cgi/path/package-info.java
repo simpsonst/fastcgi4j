@@ -212,10 +212,13 @@
  * 
  * <p>
  * This is split into various CGI parameters. Given the external and
- * internal service URI prefixes above,
+ * internal service URI prefixes above, along with an
+ * application-defined service context (an instance of {@code C}),
  * {@link uk.ac.lancs.cgi.path.PathConfiguration} will recognize these
- * parameters, recover the external URI prefix, and deduce that the
- * service resource path is <samp>/path/info/part</samp>.
+ * parameters, recover the external URI prefix
+ * <samp>https://example.org/myapp</samp> and the configured service
+ * context, and deduce that the service resource path is
+ * <samp>/path/info/part</samp>.
  * 
  * @author simpsons
  */

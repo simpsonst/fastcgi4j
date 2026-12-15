@@ -95,7 +95,8 @@ import uk.ac.lancs.cgi.path.inst.Repository;
  * 
  * <p>
  * {@link PropertyInstances} provides a means to define instances
- * through Java properties.
+ * through Java properties. Other sources of configuration may be
+ * defined by implementing {@link Detector}.
  * 
  * @author simpsons
  * 
