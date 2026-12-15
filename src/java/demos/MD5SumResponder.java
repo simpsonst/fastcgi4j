@@ -104,8 +104,8 @@ public class MD5SumResponder implements Responder {
         } catch (IOException ex) {
             System.err.printf("failed to load from %s%n", propPath);
         }
-        pathConfig =
-            PathConfiguration.detect(PropertyInstances.from(props, "", s -> s));
+        pathConfig = PathConfiguration
+            .detect(PropertyInstances.<String>start(props).map(s -> s).build());
     }
 
     private static final HttpResponderContext httpRspCtxt =

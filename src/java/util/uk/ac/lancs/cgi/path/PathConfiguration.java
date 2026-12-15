@@ -137,11 +137,12 @@ public final class PathConfiguration<C> {
      * Path home;
      * 
      * var insts =
-     *     PropertyInstances.fromAdjacent(props, prefix, props,
-     *                                    p -> new MyAppCtxt(p, home));
-     * pathConfig =
-     *     PathConfiguration.&lt;MyAppCtxt&gt;start()
-     *                      .detect(insts).create();
+     *     PropertyInstances.&lt;MyAppCtxt&gt;start(props)
+     *                      .prefix(prefix)
+     *                      .mapFromProperties(p -> new MyAppCtxt(p, home))
+     *                      .complete()
+     *                      .build();
+     * pathConfig = PathConfiguration.start().detect(insts).create();
      * </pre>
      * 
      * @param <C> the service context type
@@ -577,7 +578,8 @@ public final class PathConfiguration<C> {
         props.setProperty("main.external", "https://example.com/zarquon");
         props.setProperty("main.internal", "http://backend.local:3000/foo/bar");
         PathConfiguration<String> pathConfig = PathConfiguration.<String>start()
-            .detect(PropertyInstances.from(props, "", s -> s)).create();
+            .detect(PropertyInstances.<String>start(props).map(s -> s).build())
+            .create();
 
         /* Invocation stage */
         Map<String, String> params = new HashMap<>();

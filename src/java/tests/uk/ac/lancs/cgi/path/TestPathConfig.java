@@ -118,8 +118,9 @@ public class TestPathConfig extends TestCase {
     }
 
     private static final PathConfiguration<Properties> PATH_CONFIG =
-        PathConfiguration.detect(PropertyInstances
-            .fromAdjacent(CONFIG_PROPS, "", CONFIG_PROPS, p -> p));
+        PathConfiguration
+            .detect(PropertyInstances.<Properties>start(CONFIG_PROPS)
+                .mapFromProperties(p -> p).complete().build());
 
     private static void testRecognition(String cgiCtxt, String external,
                                         String resource, String propPfx) {
