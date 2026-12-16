@@ -36,7 +36,7 @@
  *  Author: Steven Simpson <https://github.com/simpsonst>
  */
 
-package uk.ac.lancs.fastcgi.pattern;
+package uk.ac.lancs.fastcgi.pattern.deploy;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
@@ -44,20 +44,20 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Identifies a method to be dispatched to, based on the local path
- * matching a regular expression.
+ * Allows a Java method to accept FastCGI sessions of multiple request
+ * methods.
  * 
- * @see PatternDispatcher#of(Class)
- * 
+ * @see uk.ac.lancs.fastcgi.pattern.PatternDispatcher#of(Class)
+ *
  * @author simpsons
  */
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.METHOD)
-public @interface ForPath {
+public @interface ForMethods {
     /**
-     * Get the expression to match paths to this method.
+     * Get the acceptable request methods.
      * 
-     * @return the regular expression
+     * @return the acceptable request methods
      */
-    String value();
+    ForMethod[] value();
 }

@@ -38,6 +38,10 @@
 
 package uk.ac.lancs.fastcgi.pattern;
 
+import uk.ac.lancs.fastcgi.pattern.deploy.ForMethod;
+import uk.ac.lancs.fastcgi.pattern.deploy.Priority;
+import uk.ac.lancs.fastcgi.pattern.deploy.ForMethods;
+import uk.ac.lancs.fastcgi.pattern.deploy.ForPath;
 import java.io.IOException;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandleProxies;

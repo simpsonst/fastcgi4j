@@ -225,6 +225,7 @@ DOC_PKGS += uk.ac.lancs.fastcgi.http.ots
 DOC_PKGS += uk.ac.lancs.fastcgi.http
 DOC_PKGS += uk.ac.lancs.fastcgi.filter
 DOC_PKGS += uk.ac.lancs.fastcgi.pattern
+DOC_PKGS += uk.ac.lancs.fastcgi.pattern.deploy
 DOC_PKGS += uk.ac.lancs.fastcgi.form
 DOC_PKGS += uk.ac.lancs.io
 DOC_PKGS += uk.ac.lancs.io.infpipe

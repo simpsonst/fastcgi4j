@@ -36,29 +36,31 @@
  *  Author: Steven Simpson <https://github.com/simpsonst>
  */
 
-package uk.ac.lancs.fastcgi.pattern;
+package uk.ac.lancs.fastcgi.pattern.deploy;
 
 import java.lang.annotation.ElementType;
+import java.lang.annotation.Repeatable;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Holds the priority for matching methods. Lower values are higher
- * priorities. Methods with no explicit priority have the lowest
- * priority.
+ * Identifies a Java method as accepting FastCGI sessions of a
+ * particular request method. If this annotation is absent from a method
+ * annotated with {@link ForPath}, all methods are acceptable.
  * 
- * @see PatternDispatcher#of(Class)
- *
+ * @see uk.ac.lancs.fastcgi.pattern.PatternDispatcher#of(Class)
+ * 
  * @author simpsons
  */
+@Repeatable(ForMethods.class)
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.METHOD)
-public @interface Priority {
+public @interface ForMethod {
     /**
-     * Get the priority for the method.
+     * Get the name of the acceptable method.
      * 
-     * @return the method's matching priority
+     * @return the request method name
      */
-    int value();
+    String value();
 }

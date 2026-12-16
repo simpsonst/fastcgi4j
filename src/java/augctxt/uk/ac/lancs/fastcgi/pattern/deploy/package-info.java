@@ -1,7 +1,7 @@
 // -*- c-basic-offset: 4; indent-tabs-mode: nil -*-
 
 /*
- * Copyright (c) 2022,2023,2026, Lancaster University
+ * Copyright (c) 2026, Lancaster University
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -36,31 +36,10 @@
  *  Author: Steven Simpson <https://github.com/simpsonst>
  */
 
-package uk.ac.lancs.fastcgi.pattern;
-
-import java.lang.annotation.ElementType;
-import java.lang.annotation.Repeatable;
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
-import java.lang.annotation.Target;
-
 /**
- * Identifies a Java method as accepting HTTP requests of a particular
- * HTTP method. If this annotation is absent on a method annotated with
- * {@link ForPath}, all methods are acceptable.
- * 
- * @see PatternDispatcher#of(Class)
- * 
+ * Holds the annotations for automatic pattern dispatch across an
+ * interface.
+ *
  * @author simpsons
  */
-@Repeatable(ForMethods.class)
-@Retention(RetentionPolicy.RUNTIME)
-@Target(ElementType.METHOD)
-public @interface ForMethod {
-    /**
-     * Get the name of the acceptable method.
-     * 
-     * @return the HTTP method name
-     */
-    String value();
-}
+package uk.ac.lancs.fastcgi.pattern.deploy;

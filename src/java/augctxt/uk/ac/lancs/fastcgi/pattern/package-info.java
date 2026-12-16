@@ -38,7 +38,7 @@
 
 /**
  * Provides tools to dispatch on request path regular expressions and
- * HTTP methods. Dispatching centres around a user-defined interface
+ * request methods. Dispatching centres around a user-defined interface
  * type (the <dfn>receiver type</dfn>) that performs different actions
  * in each method, and where method selection is based on the following
  * elements derived from a CGI context:
@@ -78,17 +78,19 @@
  * <code class="java">search</code> matches the exact path
  * <samp>/search</samp>, relying exclusively on form fields for
  * argumentation. Note that each method must be compatible with
- * {@link uk.ac.lancs.fastcgi.pattern.PatternHandler#accept(java.util.regex.Matcher)},
- * and that only the result of a pattern match is provided as
- * argumentation; further context for the request must be provided by
- * other means, which this dispatching technique does not prescribe.
+ * {@link PatternHandler#accept(java.util.regex.Matcher)}, and that only
+ * the result of a pattern match is provided as argumentation; further
+ * context for the request must be provided by other means, which this
+ * dispatching technique does not prescribe.
  * 
  * <p>
  * A dispatcher can be built for this receiver type statically (i.e.,
  * once at start-up, not per-request). The recommended way is to
  * annotate the receiver type's methods with the acceptable request
- * methods and a regular expression that virtual paths are to be matched
- * against:
+ * methods ({@link uk.ac.lancs.fastcgi.pattern.deploy.ForMethod}) and a
+ * regular expression
+ * ({@link uk.ac.lancs.fastcgi.pattern.deploy.ForPath}) that virtual
+ * paths are to be matched against:
  * 
  * <pre class="java">
  * interface Actions {
@@ -105,6 +107,10 @@
  *                                 InterruptedException;
  * }
  * </pre>
+ * 
+ * <p>
+ * ({@link uk.ac.lancs.fastcgi.pattern.deploy.Priority} can also be used
+ * to resolve path overlaps.)
  * 
  * <p>
  * A dispatcher for this type can now be created with a single call:
@@ -165,5 +171,7 @@
  * </pre>
  *
  * @author simpsons
+ * 
+ * @see uk.ac.lancs.fastcgi.pattern.deploy
  */
 package uk.ac.lancs.fastcgi.pattern;
