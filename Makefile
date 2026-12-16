@@ -97,6 +97,11 @@ SELECTED_JARS += fastcgi4j_pattannot
 trees_fastcgi4j_pattannot += pattannot
 roots_pattannot += $(found_pattannot)
 
+SELECTED_JARS += fastcgi4j_pattproc
+trees_fastcgi4j_pattproc += pattproc
+roots_pattproc += $(found_pattproc)
+deps_pattproc += pattannot
+
 ## These classes make use of role contexts, and help in the
 ## implementation of roles.  Stakeholders: role
 SELECTED_JARS += fastcgi4j_augctxt
