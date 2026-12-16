@@ -60,4 +60,10 @@ public @interface ForPath {
      * @return the regular expression
      */
     String value();
+
+    /**
+     * Specifies the default pattern used when only {@link ForMethod} or
+     * {@link Priority} are specified. The value is {@value}.
+     */
+    public static final String DEFAULT_PATTERN = "^.*$";
 }

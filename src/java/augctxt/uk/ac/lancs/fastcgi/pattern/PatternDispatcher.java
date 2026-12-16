@@ -38,15 +38,10 @@
 
 package uk.ac.lancs.fastcgi.pattern;
 
-import uk.ac.lancs.fastcgi.pattern.deploy.ForMethod;
-import uk.ac.lancs.fastcgi.pattern.deploy.Priority;
-import uk.ac.lancs.fastcgi.pattern.deploy.ForMethods;
-import uk.ac.lancs.fastcgi.pattern.deploy.ForPath;
 import java.io.IOException;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandleProxies;
 import java.lang.invoke.MethodHandles;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -63,6 +58,10 @@ import java.util.regex.PatternSyntaxException;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import uk.ac.lancs.fastcgi.SessionException;
+import uk.ac.lancs.fastcgi.pattern.deploy.ForMethod;
+import uk.ac.lancs.fastcgi.pattern.deploy.ForMethods;
+import uk.ac.lancs.fastcgi.pattern.deploy.ForPath;
+import uk.ac.lancs.fastcgi.pattern.deploy.Priority;
 
 /**
  * Dispatches paths to a sequence of candidates, matching on regular
@@ -337,27 +336,24 @@ public final class PatternDispatcher<T> {
         return true;
     }
 
-    private static int priority(Method m) {
-        var ann = m.getAnnotation(Priority.class);
-        if (ann == null) return Integer.MAX_VALUE;
-        return ann.value();
-    }
+    private static final Pattern DEFAULT_PATTERN =
+        Pattern.compile(ForPath.DEFAULT_PATTERN);
 
     /**
      * Create a dispatcher for an interface type with annotated methods.
-     * Only methods annotated with {@link ForPath} are considered, and
-     * the value of that annotation is taken as the regular expression
-     * to match on. A method may also be annotated with multiple
-     * {@link ForMethod}s, indicating the set of request methods that
-     * the Java method would be invoked for; if absent, it is used for
-     * all request methods. An optional {@link Priority} annotation
-     * enforces ordering.
+     * Only methods annotated with {@link ForPath}, {@link ForMethod} or
+     * {@link Priority} are considered. The value of {@link ForPath} is
+     * taken as the regular expression to match on, defaulting to
+     * {@value ForPath#DEFAULT_PATTERN}. A method may be annotated with
+     * multiple {@link ForMethod}s, indicating the set of request
+     * methods that the Java method would be invoked for; if absent, it
+     * is used for all request methods. An optional {@link Priority}
+     * annotation enforces ordering where more than one Java method
+     * would match a given request.
      * 
      * @param <T> the receiver type
      * 
      * @param type a reflection of the interface type
-     * 
-     * @param returnType a reflection of the result type
      * 
      * @return the dispatcher for the interface type
      * 
@@ -377,7 +373,11 @@ public final class PatternDispatcher<T> {
         for (var method : type.getMethods()) {
             try {
                 var pathAnnot = method.getAnnotation(ForPath.class);
-                if (pathAnnot == null) continue;
+                var methAnnot = method.getAnnotation(ForMethod.class);
+                var methsAnnot = method.getAnnotation(ForMethods.class);
+                var prioAnnot = method.getAnnotation(Priority.class);
+                if (pathAnnot == null && methAnnot == null &&
+                    methsAnnot == null && prioAnnot == null) continue;
 
                 /* Check that the method has the right signature. TODO:
                  * Formally check this against
@@ -398,13 +398,12 @@ public final class PatternDispatcher<T> {
                             + ext + " on " + method);
 
                 /* Compile the pattern. */
-                var pattern = Pattern.compile(pathAnnot.value());
+                var pattern = pathAnnot == null ? DEFAULT_PATTERN :
+                    Pattern.compile(pathAnnot.value());
 
                 /* Establish which methods the method is limited to. */
-                var methsAnnot = method.getAnnotation(ForMethods.class);
                 final Predicate<String> methods;
                 if (methsAnnot == null) {
-                    var methAnnot = method.getAnnotation(ForMethod.class);
                     if (methAnnot == null) {
                         methods = s -> true;
                     } else {
@@ -423,7 +422,9 @@ public final class PatternDispatcher<T> {
                 MethodHandle ref = lookup.unreflect(method);
                 Function<T, PatternHandler> selector =
                     (receiver) -> toPatternHandler(ref, receiver);
-                options.add(Map.entry(priority(method),
+                options.add(Map.entry(
+                                      prioAnnot == null ? Integer.MAX_VALUE :
+                                          prioAnnot.value(),
                                       new Entry<>(pattern, methods, selector)));
             } catch (IllegalAccessException ex) {
                 throw new IllegalArgumentException("inaccessible", ex);

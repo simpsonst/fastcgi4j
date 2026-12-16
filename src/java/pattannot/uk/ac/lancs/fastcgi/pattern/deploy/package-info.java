@@ -39,6 +39,8 @@
 /**
  * Holds the annotations for automatic pattern dispatch across an
  * interface.
+ * 
+ * @see uk.ac.lancs.fastcgi.pattern
  *
  * @author simpsons
  */

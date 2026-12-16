@@ -46,6 +46,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import javax.annotation.processing.Completion;
 import javax.annotation.processing.Messager;
@@ -78,6 +79,21 @@ public class PatternChecker implements Processor {
     private final Set<Class<? extends Annotation>> TYPES =
         Set.copyOf(Arrays.asList(ForMethod.class, ForMethods.class,
                                  Priority.class, ForPath.class));
+
+    private static final String DEFAULT_PATTERN_ESCAPED;
+
+    static {
+        DEFAULT_PATTERN_ESCAPED =
+            ForPath.DEFAULT_PATTERN.chars().flatMap(cp -> switch (cp) {
+            case '\\' -> "\\\\".chars();
+            case '\n' -> "\\n".chars();
+            case '\r' -> "\\r".chars();
+            case '"' -> "\\\"".chars();
+            default -> IntStream.of(cp);
+            }).collect(StringBuilder::new, StringBuilder::appendCodePoint,
+                       StringBuilder::append)
+                .toString();
+    }
 
     private final Set<String> TYPE_NAMES =
         TYPES.stream().map(c -> c.getName()).collect(Collectors.toSet());
@@ -153,7 +169,10 @@ public class PatternChecker implements Processor {
 
             /* Check the regular expression syntax. */
             ForPath fp = exec.getAnnotation(ForPath.class);
-            if (fp != null) {
+            if (fp == null) {
+                messager.printNote("Default pattern is \""
+                    + DEFAULT_PATTERN_ESCAPED + "\"", exec);
+            } else {
                 try {
                     Pattern.compile(fp.value());
                 } catch (PatternSyntaxException ex) {
