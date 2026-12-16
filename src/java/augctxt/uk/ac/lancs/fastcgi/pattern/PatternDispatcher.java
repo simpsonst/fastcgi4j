@@ -267,7 +267,8 @@ public final class PatternDispatcher<T> {
      * @throws IOException if an I/O error occurs in processing any of
      * the streams of the session context
      */
-    public boolean dispatch(String method, CharSequence target, T receiver)
+    public DispatchResult dispatch(String method, CharSequence target,
+                                   T receiver)
         throws SessionException,
             IOException,
             InterruptedException {
@@ -286,8 +287,7 @@ public final class PatternDispatcher<T> {
      * @param receiver provider of the object to pass the matching
      * regular expression on to
      * 
-     * @return {@code true} if pattern and method set were matched;
-     * {@code false} otherwise
+     * @return the outcome of the method search
      * 
      * @throws InterruptedException if the application was interrupted
      * (usually by the server or the remote client aborting the session)
@@ -298,20 +298,22 @@ public final class PatternDispatcher<T> {
      * @throws IOException if an I/O error occurs in processing any of
      * the streams of the session context
      */
-    public boolean dispatch(String method, CharSequence target,
-                            Supplier<? extends T> receiver)
+    public DispatchResult dispatch(String method, CharSequence target,
+                                   Supplier<? extends T> receiver)
         throws SessionException,
             IOException,
             InterruptedException {
+        var result = DispatchResult.NO_PATH;
         for (var opt : entries) {
-            if (!opt.methods.test(method)) continue;
             var m = opt.pattern.matcher(target);
             if (m.matches()) {
+                result = DispatchResult.NO_METHOD;
+                if (!opt.methods.test(method)) continue;
                 opt.accept(receiver.get(), m);
-                return true;
+                return DispatchResult.OKAY;
             }
         }
-        return false;
+        return result;
     }
 
     private static final Collection<Class<?>> THROWN_TYPES;
@@ -457,7 +459,7 @@ public final class PatternDispatcher<T> {
             }
         };
 
-        boolean rc = testDisp.dispatch("GET", "/foo/bar/baz", rcv);
+        DispatchResult rc = testDisp.dispatch("GET", "/foo/bar/baz", rcv);
         System.out.printf("rc=%s%n", rc);
 
         PatternDispatcher.<Test>start()

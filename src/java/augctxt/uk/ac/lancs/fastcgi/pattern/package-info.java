@@ -153,7 +153,15 @@
  * passing the CGI method, the virtual path, and the receiver instance:
  * 
  * <pre class="java">
- * dispatcher.dispatch(meth, nav.resource(), actions);
+ * switch (dispatcher.dispatch(meth, nav.resource(), actions)) {
+ * case NO_PATH:
+ *   sess.setStatus(ResponseCodes.NOT_FOUND);
+ *   break;
+ * 
+ * case NO_METHOD:
+ *   sess.setStatus(ResponseCodes.METHOD_NOT_ALLOWED);
+ *   break;
+ * }
  * </pre>
  *
  * @author simpsons
