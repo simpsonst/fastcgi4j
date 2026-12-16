@@ -91,6 +91,12 @@ roots_engine += $(found_engine)
 deps_engine += role
 deps_engine += transport
 
+## These are annotation used to provide augmented contexts, and
+## independently the annotation processor that checks them.
+SELECTED_JARS += fastcgi4j_pattannot
+trees_fastcgi4j_pattannot += pattannot
+roots_pattannot += $(found_pattannot)
+
 ## These classes make use of role contexts, and help in the
 ## implementation of roles.  Stakeholders: role
 SELECTED_JARS += fastcgi4j_augctxt
@@ -98,6 +104,7 @@ trees_fastcgi4j_augctxt += augctxt
 roots_augctxt += $(found_augctxt)
 deps_augctxt += role
 deps_augctxt += util
+deps_augctxt += pattannot
 
 
 
