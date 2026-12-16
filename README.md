@@ -197,3 +197,9 @@ As far back as JDK 1.5, [`System.inheritedChannel`](https://docs.oracle.com/en/j
 Hence, both Unix-domain and server-managed implementations (and the combination of both) are possible natively.
 
 See also the [software architecture](soft-arch.md).
+
+
+# Annotation processor
+
+`fastcgi4j_pattannot.jar` and `fastcgi4j_augctxt.jar` provide a means to annotate methods of an interface to have requests dispatched to them according to request method and virtual path.
+`fastcgi4j_pattproc.jar` provides an annotation processor to those annotations (the regular expression syntax) and their methods (the signature).
