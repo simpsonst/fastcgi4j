@@ -178,8 +178,9 @@ class Utils {
     }
 
     /**
-     * Escape a path element with percent encoding. Escaped characters
-     * include <samp>:/?#</samp> and space (U+0020).
+     * Escape a path element with percent encoding. Escaped US-ASCII
+     * characters include <samp>:/?#|"'&lt;&gt;\^`&#123;&#125;</samp>
+     * and space (U+0020).
      * 
      * @param output the destination for the escaped element
      * 
@@ -193,15 +194,16 @@ class Utils {
             switch (cp) {
             default -> output.appendCodePoint(cp);
             /* TODO: Work out full set of characters. */
-            case ':', '/', '?', '#', ' ' -> appendPercentCodepoint(output, cp);
+            case ':', '/', '?', '#', ' ', '|', '"', '\'', '<', '>', '\\', '^',
+                '`', '{', '}' -> appendPercentCodepoint(output, cp);
             }
         }
         return output;
     }
 
     /**
-     * Escape a fragment identifier. Escaped characters include
-     * <samp>#</samp> and space (U+0020).
+     * Escape a fragment identifier. Escaped US-ASCII characters include
+     * <samp>#|"'&lt;&gt;\^1&#123;&#125;</samp> and space (U+0020).
      * 
      * @param output the destination for the escaped identifier
      * 
@@ -214,17 +216,18 @@ class Utils {
         for (int cp : input.codePoints().toArray()) {
             switch (cp) {
             default -> output.appendCodePoint(cp);
-            /* TODO: Work out full set of characters. */
-            case '#', ' ' -> appendPercentCodepoint(output, cp);
+            case '#', ' ', '|', '"', '\'', '<', '>', '\\', '^', '`', '{', '}' ->
+                appendPercentCodepoint(output, cp);
             }
         }
         return output;
     }
 
     /**
-     * Escape a query parameter name or value. Escaped characters
-     * include <samp>=&amp;+#:</samp>, and each space (U+0020) is
-     * converted to <samp>+</samp>.
+     * Escape a query parameter name or value. Escaped US-ASCII
+     * characters include
+     * <samp>=&amp;+#:|"'&lt;&gt;\^`&#123;&#125;</samp>, and each space
+     * (U+0020) is converted to <samp>+</samp>.
      * 
      * @param output the destination for the escaped parameter name or
      * value
@@ -238,8 +241,8 @@ class Utils {
             switch (cp) {
             default -> output.appendCodePoint(cp);
             case ' ' -> output.append('+');
-            /* TODO: Work out full set of characters. */
-            case '=', '&', '+', '#', ':' -> appendPercentCodepoint(output, cp);
+            case '=', '&', '+', '#', ':', '|', '"', '\'', '<', '>', '\\', '^',
+                '`', '{', '}' -> appendPercentCodepoint(output, cp);
             }
         }
         return output;
