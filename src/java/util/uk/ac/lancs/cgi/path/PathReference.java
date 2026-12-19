@@ -52,6 +52,142 @@ import java.util.logging.Logger;
  * @author simpsons
  */
 public final class PathReference {
+    private static final char[] hexes = "0123456789ABCDEF".toCharArray();
+
+    /**
+     * Escape a path element with percent encoding. Escaped US-ASCII
+     * characters include <samp>:/?#|"'&lt;&gt;\^`&#123;&#125;</samp>
+     * and space (U+0020).
+     *
+     * @param output the destination for the escaped element
+     *
+     * @param input the element to be escaped
+     *
+     * @return the supplied destination
+     */
+    private static StringBuilder escapePathElement(StringBuilder output,
+                                                   CharSequence input) {
+        for (int cp : input.codePoints().toArray()) {
+            switch (cp) {
+            default -> output.appendCodePoint(cp);
+            case ':', '/', '?', '#', ' ', '|', '"', '\'', '<', '>', '\\', '^',
+                '`', '{', '}' -> appendPercentCodepoint(output, cp);
+            }
+        }
+        return output;
+    }
+
+    /**
+     * Escape a query parameter name or value. Escaped US-ASCII
+     * characters include
+     * <samp>=&amp;+#:|"'&lt;&gt;\^`&#123;&#125;</samp>, and each space
+     * (U+0020) is converted to <samp>+</samp>.
+     *
+     * @param output the destination for the escaped parameter name or
+     * value
+     *
+     * @param input the element to be escaped
+     *
+     * @return the supplied destination
+     */
+    private static StringBuilder escapeParam(StringBuilder output,
+                                             CharSequence input) {
+        for (int cp : input.codePoints().toArray()) {
+            switch (cp) {
+            default -> output.appendCodePoint(cp);
+            case ' ' -> output.append('+');
+            case '=', '&', '+', '#', ':', '|', '"', '\'', '<', '>', '\\', '^',
+                '`', '{', '}' -> appendPercentCodepoint(output, cp);
+            }
+        }
+        return output;
+    }
+
+    /**
+     * Append a single character as a Unicode code point using UTF-8
+     * encoding.
+     *
+     * @param output the destination for the escaped code point
+     *
+     * @param cp the Unicode code point
+     *
+     * @return the supplied destination
+     */
+    private static StringBuilder appendPercentCodepoint(StringBuilder output,
+                                                        int cp) {
+        if (cp < 128) {
+            /* 0xxx:xxxx */
+            output.append('%').append(hexes[(cp >>> 4) & 15])
+                .append(hexes[cp & 15]);
+        } else if (cp < 2048) {
+            /* 110x:xxxx 10xx:xxxx */
+            output.append('%').append(hexes[(cp >>> 10) | 12])
+                .append(hexes[(cp >>> 6) & 15]).append('%')
+                .append(hexes[(cp >>> 4) & 3 | 8]).append(hexes[cp & 15]);
+        } else if (cp < 65536) {
+            /* 1110:xxxx 10xx:xxxx 10xx:xxxx */
+            output.append("%E").append(hexes[cp >>> 12]).append('%')
+                .append(hexes[(cp >>> 10) & 15 | 8])
+                .append(hexes[(cp >>> 6) & 15]).append('%')
+                .append(hexes[(cp >>> 4) & 15 | 8]).append(hexes[cp & 15]);
+        } else if (cp < 2097152) {
+            /* 1111:0xxx 10xx:xxxx 10xx:xxxx 10xx:xxxx */
+            output.append("%F").append(hexes[cp >>> 18]).append('%')
+                .append(hexes[(cp >>> 16) & 15 | 8])
+                .append(hexes[(cp >>> 12) & 15]).append('%')
+                .append(hexes[(cp >>> 10) & 15 | 8])
+                .append(hexes[(cp >>> 6) & 15]).append('%')
+                .append(hexes[(cp >>> 4) & 15 | 8]).append(hexes[cp & 15]);
+        } else if (cp < 67108864) {
+            /* 1111:10xx 10xx:xxxx 10xx:xxxx 10xx:xxxx 10xx:xxxx */
+            output.append("%F").append(hexes[cp >>> 24] | 8).append('%')
+                .append(hexes[(cp >>> 22) & 15 | 8])
+                .append(hexes[(cp >>> 18) & 15]).append('%')
+                .append(hexes[(cp >>> 16) & 15 | 8])
+                .append(hexes[(cp >>> 12) & 15]).append('%')
+                .append(hexes[(cp >>> 10) & 15 | 8])
+                .append(hexes[(cp >>> 6) & 15]).append('%')
+                .append(hexes[(cp >>> 4) & 15 | 8]).append(hexes[cp & 15]);
+        } else {
+            assert cp < -2147483648;
+            /* 1111:110x 10xx:xxxx 10xx:xxxx 10xx:xxxx 10xx:xxxx
+             * 10xx:xxxx */
+            output.append("%F").append(hexes[cp >>> 30] | 12).append('%')
+                .append(hexes[(cp >>> 28) & 15 | 8])
+                .append(hexes[(cp >>> 24) & 15]).append('%')
+                .append(hexes[(cp >>> 22) & 15 | 8])
+                .append(hexes[(cp >>> 18) & 15]).append('%')
+                .append(hexes[(cp >>> 16) & 15 | 8])
+                .append(hexes[(cp >>> 12) & 15]).append('%')
+                .append(hexes[(cp >>> 10) & 15 | 8])
+                .append(hexes[(cp >>> 6) & 15]).append('%')
+                .append(hexes[(cp >>> 4) & 15 | 8]).append(hexes[cp & 15]);
+        }
+        return output;
+    }
+
+    /**
+     * Escape a fragment identifier. Escaped US-ASCII characters include
+     * <samp>#|"'&lt;&gt;\^1&#123;&#125;</samp> and space (U+0020).
+     *
+     * @param output the destination for the escaped identifier
+     *
+     * @param input the element to be escaped
+     *
+     * @return the supplied destination
+     */
+    private static StringBuilder escapeFragment(StringBuilder output,
+                                                CharSequence input) {
+        for (int cp : input.codePoints().toArray()) {
+            switch (cp) {
+            default -> output.appendCodePoint(cp);
+            case '#', ' ', '|', '"', '\'', '<', '>', '\\', '^', '`', '{', '}' ->
+                appendPercentCodepoint(output, cp);
+            }
+        }
+        return output;
+    }
+
     private final List<String> ref;
 
     private final List<String> base;
@@ -183,15 +319,15 @@ public final class PathReference {
                 var v = kv.getValue();
                 result.append(sep);
                 sep = '&';
-                Utils.escapeParam(result, k);
+                escapeParam(result, k);
                 result.append('=');
-                Utils.escapeParam(result, v);
+                escapeParam(result, v);
             }
         }
 
         if (fragment != null) {
             result.append('#');
-            Utils.escapeFragment(result, fragment);
+            escapeFragment(result, fragment);
         }
 
         return result;
@@ -219,7 +355,7 @@ public final class PathReference {
         for (String elem : ref) {
             result.append(sep);
             sep = "/";
-            Utils.escapePathElement(result, elem);
+            escapePathElement(result, elem);
         }
 
         if (result.isEmpty()) result.append("./");
@@ -245,9 +381,9 @@ public final class PathReference {
     public URI local() {
         StringBuilder result = new StringBuilder();
         for (var e : script)
-            Utils.escapePathElement(result.append('/'), e);
+            escapePathElement(result.append('/'), e);
         for (var e : ref.subList(1, ref.size()))
-            Utils.escapePathElement(result.append('/'), e);
+            escapePathElement(result.append('/'), e);
         appendExtras(result);
         return URI.create(result.toString());
     }
