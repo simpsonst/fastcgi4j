@@ -302,8 +302,6 @@ public class HttpResponderSession implements AutoCloseable, BodySession {
         String field = base.parameters().get(paramName);
         if (field == null) return Collections.emptyList();
         List<String> result = new ArrayList<>(field.length() / 5);
-        /* TODO: We should really use an *HTTP* tokenizer, not MIME.
-         * However, how different are they really? */
         Tokenizer tokens = new Tokenizer(field);
         tokens.spaces(0);
         next_element: for (;;) {
