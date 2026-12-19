@@ -50,6 +50,7 @@ import java.util.regex.Pattern;
 import uk.ac.lancs.cgi.CGIParameters;
 import uk.ac.lancs.cgi.Http;
 import uk.ac.lancs.cgi.ServerProtocol;
+import uk.ac.lancs.http.FieldNames;
 
 /**
  * Provides static methods and regular expressions for handling paths.
@@ -272,7 +273,7 @@ class Utils {
         return output;
     }
 
-    static final String HOST_PARAM = Http.fieldNameAsCGI("Host");
+    static final String HOST_PARAM = Http.fieldNameAsCGI(FieldNames.HOST);
 
     /**
      * Append the host and port based on protocol.

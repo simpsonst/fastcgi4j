@@ -584,15 +584,15 @@ public final class PathConfiguration<C> {
 
         /* Invocation stage */
         Map<String, String> params = new HashMap<>();
-        params.put("REQUEST_SCHEME", "http");
-        params.put("SCRIPT_NAME", "/foo/bar");
-        params.put("SCRIPT_FILENAME", "/var/www/html/foo/bar/baz");
-        params.put("PATH_INFO", "/a/b/c");
-        params.put("SERVER_PROTOCOL", "HTTP/1.1");
-        params.put("SERVER_NAME", "backend.local");
-        params.put("SERVER_PORT", "3000");
+        params.put(CGIParameters.REQUEST_SCHEME, "http");
+        params.put(CGIParameters.SCRIPT_NAME, "/foo/bar");
+        params.put(CGIParameters.SCRIPT_FILENAME, "/var/www/html/foo/bar/baz");
+        params.put(CGIParameters.PATH_INFO, "/a/b/c");
+        params.put(CGIParameters.SERVER_PROTOCOL, "HTTP/1.1");
+        params.put(CGIParameters.SERVER_NAME, "backend.local");
+        params.put(CGIParameters.SERVER_PORT, "3000");
         params.put(Utils.HOST_PARAM, "backend.local:3000");
-        params.put("GATEWAY_INTERFACE", "CGI/1.1");
+        params.put(CGIParameters.GATEWAY_INTERFACE, "CGI/1.1");
         PathContext<String> pathCtxt = pathConfig.recognize(params);
         Navigator navigator = pathCtxt.navigator();
         System.out.printf("Instance: %s%n", pathCtxt.instance());
