@@ -38,19 +38,12 @@
 
 package uk.ac.lancs.cgi.path;
 
-import java.net.URI;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.ListIterator;
-import java.util.Map;
-import java.util.Objects;
 import java.util.regex.Pattern;
-import uk.ac.lancs.cgi.CGIParameters;
-import uk.ac.lancs.cgi.Http;
-import uk.ac.lancs.cgi.ServerProtocol;
-import uk.ac.lancs.http.FieldNames;
 
 /**
  * Provides static methods and regular expressions for handling paths.
@@ -136,110 +129,6 @@ class Utils {
         }
 
         return elems;
-    }
-
-    static final String HOST_PARAM = Http.fieldNameAsCGI(FieldNames.HOST);
-
-    /**
-     * Append the host and port based on protocol.
-     *
-     * <p>
-     * The protocol name <samp>HTTP</samp> is recognized, and the value
-     * of the parameter <samp>HTTP_HOST</samp> is appended if present.
-     *
-     * @param result the string to append to
-     *
-     * @param protocol the protocol
-     *
-     * @param params other CGI parameters
-     *
-     * @return {@code true} if the protocol was recognized and an
-     * address was appended; {@code false} otherwise
-     */
-    static boolean
-        appendProtocolAddress(StringBuilder result, String protocol,
-                              Map<? super String, ? extends String> params) {
-        switch (protocol) {
-        case "HTTP" -> {
-            String httpHost = params.get(HOST_PARAM);
-            if (httpHost != null) {
-                result.append(httpHost);
-                return true;
-            }
-            return false;
-        }
-        default -> {
-            return false;
-        }
-        }
-    }
-
-    /**
-     * Get the internal server address from CGI parameters. The
-     * parameters <samp>{@value "%s"
-     * CGIParameters#REQUEST_SCHEME}</samp>, <samp>{@value "%s"
-     * CGIParameters#SERVER_NAME}</samp> and <samp>{@value "%s"
-     * CGIParameters#SERVER_PORT}</samp> are used. However, if the
-     * protocol in <samp>{@value "%s"
-     * CGIParameters#SERVER_PROTOCOL}</samp> is recognized, and supports
-     * virtual hosting, the virtual host is used instead of
-     * <samp>{@value "%s" CGIParameters#SERVER_NAME}</samp> and
-     * <samp>{@value "%s" CGIParameters#SERVER_PORT}</samp>.
-     *
-     * <p>
-     * Only HTTP is recognized, and the value of <samp>HTTP_HOST</samp>
-     * specifies both the host and port.
-     * 
-     * @param defaultPorts the case-insensitive mapping to default ports
-     *
-     * @param params CGI parameters
-     *
-     * @return a URI consisting of scheme, host and optional port, based
-     * on the supplied CGI parameters
-     * 
-     * @throws NullPointerException if
-     * <samp>{@value CGIParameters#SERVER_PROTOCOL}</samp> is not set in
-     * the CGI parameters
-     * 
-     * @throws IllegalArgumentException if
-     * <samp>{@value CGIParameters#SERVER_PROTOCOL}</samp> is malformed
-     */
-    static URI
-        getInternalServer(Map<? super String, ? extends Number> defaultPorts,
-                          Map<? super String, ? extends String> params) {
-        /* Identify the protocol and version. */
-        String protocolText =
-            Objects.requireNonNull(params.get(CGIParameters.SERVER_PROTOCOL),
-                                   CGIParameters.SERVER_PROTOCOL);
-        var protocol = ServerProtocol.of(protocolText);
-        StringBuilder result = new StringBuilder();
-        final String scheme = params.get(CGIParameters.REQUEST_SCHEME);
-        result.append(scheme).append("://");
-        if (!appendProtocolAddress(result, protocol.name(), params)) {
-            /* We don't understand the protocol, so just use the generic
-             * name and port. Omit the port if we know it's the default
-             * for the scheme. */
-            result.append(params.get(CGIParameters.SERVER_NAME));
-            int port = Integer.parseInt(params.get(CGIParameters.SERVER_PORT));
-            if (port != defaultPort(defaultPorts, scheme))
-                result.append(':').append(port);
-        }
-        return URI.create(result.toString());
-    }
-
-    /**
-     * Get the default port for a given scheme.
-     * 
-     * @param defaultPorts the case-insensitive mapping to default ports
-     *
-     * @param scheme the scheme
-     *
-     * @return the default port; or <code>-1</code> if unknown
-     */
-    static int defaultPort(Map<? super String, ? extends Number> defaultPorts,
-                           String scheme) {
-        Number port = defaultPorts.get(scheme);
-        return port == null ? -1 : port.intValue();
     }
 
     private Utils() {}

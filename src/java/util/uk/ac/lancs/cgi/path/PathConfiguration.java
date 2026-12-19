@@ -50,8 +50,11 @@ import java.util.Properties;
 import java.util.TreeMap;
 import java.util.stream.Stream;
 import uk.ac.lancs.cgi.CGIParameters;
+import uk.ac.lancs.cgi.Http;
+import uk.ac.lancs.cgi.ServerProtocol;
 import uk.ac.lancs.cgi.path.inst.Detector;
 import uk.ac.lancs.cgi.path.inst.Repository;
+import uk.ac.lancs.http.FieldNames;
 
 /**
  * Recognizes an internal service identifier from CGI parameters, and
@@ -345,6 +348,8 @@ public final class PathConfiguration<C> {
 
     private static final String APACHE_PROXY_SCHEME = "proxy";
 
+    private static final URI ANON_SERVER = URI.create("/");
+
     /**
      * Get the path context for a CGI context. The CGI context for a
      * given request is used to match a the internal service identifier
@@ -537,7 +542,7 @@ public final class PathConfiguration<C> {
         /* Get the local server identity, and see if we have any entries
          * for it. */
         final URI internalServer =
-            Utils.getInternalServer(defaultPorts, params).resolve("/");
+            getInternalServer(defaultPorts, params).resolve("/");
         var sm = instances.get(internalServer);
 
         /* Combine the script name with the local server details, to see
@@ -568,7 +573,111 @@ public final class PathConfiguration<C> {
         return new PathContext<>(ctxt, server, script, resource);
     }
 
-    private static final URI ANON_SERVER = URI.create("/");
+    private static final String HOST_PARAM =
+        Http.fieldNameAsCGI(FieldNames.HOST);
+
+    /**
+     * Append the host and port based on protocol.
+     *
+     * <p>
+     * The protocol name <samp>HTTP</samp> is recognized, and the value
+     * of the parameter <samp>HTTP_HOST</samp> is appended if present.
+     *
+     * @param result the string to append to
+     *
+     * @param protocol the protocol
+     *
+     * @param params other CGI parameters
+     *
+     * @return {@code true} if the protocol was recognized and an
+     * address was appended; {@code false} otherwise
+     */
+    private static boolean
+        appendProtocolAddress(StringBuilder result, String protocol,
+                              Map<? super String, ? extends String> params) {
+        switch (protocol) {
+        case "HTTP" -> {
+            String httpHost = params.get(HOST_PARAM);
+            if (httpHost != null) {
+                result.append(httpHost);
+                return true;
+            }
+            return false;
+        }
+        default -> {
+            return false;
+        }
+        }
+    }
+
+    /**
+     * Get the internal server address from CGI parameters. The
+     * parameters <samp>{@value "%s"
+     * CGIParameters#REQUEST_SCHEME}</samp>, <samp>{@value "%s"
+     * CGIParameters#SERVER_NAME}</samp> and <samp>{@value "%s"
+     * CGIParameters#SERVER_PORT}</samp> are used. However, if the
+     * protocol in <samp>{@value "%s"
+     * CGIParameters#SERVER_PROTOCOL}</samp> is recognized, and supports
+     * virtual hosting, the virtual host is used instead of
+     * <samp>{@value "%s" CGIParameters#SERVER_NAME}</samp> and
+     * <samp>{@value "%s" CGIParameters#SERVER_PORT}</samp>.
+     *
+     * <p>
+     * Only HTTP is recognized, and the value of <samp>HTTP_HOST</samp>
+     * specifies both the host and port.
+     *
+     * @param defaultPorts the case-insensitive mapping to default ports
+     *
+     * @param params CGI parameters
+     *
+     * @return a URI consisting of scheme, host and optional port, based
+     * on the supplied CGI parameters
+     *
+     * @throws NullPointerException if
+     * <samp>{@value CGIParameters#SERVER_PROTOCOL}</samp> is not set in
+     * the CGI parameters
+     *
+     * @throws IllegalArgumentException if
+     * <samp>{@value CGIParameters#SERVER_PROTOCOL}</samp> is malformed
+     */
+    private static URI
+        getInternalServer(Map<? super String, ? extends Number> defaultPorts,
+                          Map<? super String, ? extends String> params) {
+        /* Identify the protocol and version. */
+        String protocolText =
+            Objects.requireNonNull(params.get(CGIParameters.SERVER_PROTOCOL),
+                                   CGIParameters.SERVER_PROTOCOL);
+        var protocol = ServerProtocol.of(protocolText);
+        StringBuilder result = new StringBuilder();
+        final String scheme = params.get(CGIParameters.REQUEST_SCHEME);
+        result.append(scheme).append("://");
+        if (!appendProtocolAddress(result, protocol.name(), params)) {
+            /* We don't understand the protocol, so just use the generic
+             * name and port. Omit the port if we know it's the default
+             * for the scheme. */
+            result.append(params.get(CGIParameters.SERVER_NAME));
+            int port = Integer.parseInt(params.get(CGIParameters.SERVER_PORT));
+            if (port != defaultPort(defaultPorts, scheme))
+                result.append(':').append(port);
+        }
+        return URI.create(result.toString());
+    }
+
+    /**
+     * Get the default port for a given scheme.
+     *
+     * @param defaultPorts the case-insensitive mapping to default ports
+     *
+     * @param scheme the scheme
+     *
+     * @return the default port; or <code>-1</code> if unknown
+     */
+    private static int
+        defaultPort(Map<? super String, ? extends Number> defaultPorts,
+                    String scheme) {
+        Number port = defaultPorts.get(scheme);
+        return port == null ? -1 : port.intValue();
+    }
 
     /**
      * @hidden
@@ -591,7 +700,7 @@ public final class PathConfiguration<C> {
         params.put(CGIParameters.SERVER_PROTOCOL, "HTTP/1.1");
         params.put(CGIParameters.SERVER_NAME, "backend.local");
         params.put(CGIParameters.SERVER_PORT, "3000");
-        params.put(Utils.HOST_PARAM, "backend.local:3000");
+        params.put(HOST_PARAM, "backend.local:3000");
         params.put(CGIParameters.GATEWAY_INTERFACE, "CGI/1.1");
         PathContext<String> pathCtxt = pathConfig.recognize(params);
         Navigator navigator = pathCtxt.navigator();
