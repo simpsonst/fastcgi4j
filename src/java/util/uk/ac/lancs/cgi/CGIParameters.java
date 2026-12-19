@@ -47,6 +47,24 @@ public final class CGIParameters {
     private CGIParameters() {}
 
     /**
+     * Names the CGI parameter identifying the mechanism used to
+     * authenticate the user. The value is <samp>{@value "%s"}</samp>.
+     * 
+     * @spec https://datatracker.ietf.org/doc/html/rfc3875#section-4.1.1
+     * RFC3875 &sect;4.1.1
+     */
+    public static final String AUTH_TYPE = "AUTH_TYPE";
+
+    /**
+     * Names the CGI parameter identifying the version of CGI. The value
+     * is <code>{@value "%s"}</code>.
+     * 
+     * @spec https://datatracker.ietf.org/doc/html/rfc3875#section-4.1.4
+     * RFC3875 &sect;4.1.4
+     */
+    public static final String GATEWAY_INTERFACE = "GATEWAY_INTERFACE";
+
+    /**
      * Names the CGI parameter stating the scheme of the URI. The value
      * is <code>{@value "%s"}</code>.
      * 
@@ -143,6 +161,16 @@ public final class CGIParameters {
     public static final String PATH_INFO = "PATH_INFO";
 
     /**
+     * Names the CGI parameter that maps the sub-path to the server's
+     * document repository structure. The value is
+     * <samp>{@value "%s"}</samp>.
+     * 
+     * @spec https://datatracker.ietf.org/doc/html/rfc3875#section-4.1.6
+     * RFC3875 &sect;4.1.6
+     */
+    public static final String PATH_TRANSLATED = "PATH_TRANSLATED";
+
+    /**
      * Names the CGI parameter identifying the script. The value is
      * <samp>{@value "%s"}</samp>.
      * 
@@ -152,8 +180,9 @@ public final class CGIParameters {
     public static final String SCRIPT_NAME = "SCRIPT_NAME";
 
     /**
-     * Identifies the absolute pathname of the currently executing
-     * script. The value is <samp>{@value "%s"}</samp>.
+     * Names the CGI parameter identifying the absolute pathname of the
+     * currently executing script. The value is
+     * <samp>{@value "%s"}</samp>.
      * 
      * <p>
      * Under Apache at least, this should have an identical value to
@@ -171,8 +200,9 @@ public final class CGIParameters {
     public static final String SCRIPT_FILENAME = "SCRIPT_FILENAME";
 
     /**
-     * Identifies the absolute pathname of the currently executing
-     * script. The value is <samp>{@value "%s"}</samp>.
+     * Names the CGI parameter identifying the absolute pathname of the
+     * currently executing script. The value is
+     * <samp>{@value "%s"}</samp>.
      * 
      * <p>
      * Under Apache at least, this should have an identical value to
@@ -184,4 +214,49 @@ public final class CGIParameters {
      * <code class="apachecfg">RewriteCond</code>)
      */
     public static final String REQUEST_FILENAME = "REQUEST_FILENAME";
+
+    /**
+     * Names the CGI parameter containing the fully qualified domain
+     * name of the client. The value is <samp>{@value "%s"}</samp>.
+     * 
+     * @spec https://datatracker.ietf.org/doc/html/rfc3875#section-4.1.9
+     * RFC3875 &sect;4.1.9
+     */
+    public static final String REMOTE_HOST = "REMOTE_HOST";
+
+    /**
+     * Names the CGI parameter containing the network address of the
+     * client. The value is <samp>{@value "%s"}</samp>.
+     * 
+     * @spec https://datatracker.ietf.org/doc/html/rfc3875#section-4.1.8
+     * RFC3875 &sect;4.1.8
+     */
+    public static final String REMOTE_ADDR = "REMOTE_ADDR";
+
+    /**
+     * Names the CGI parameter providing identity information reported
+     * about the connection. The value is <samp>{@value "%s"}</samp>.
+     * 
+     * @spec https://datatracker.ietf.org/doc/html/rfc3875#section-4.1.10
+     * RFC3875 &sect;4.1.10
+     */
+    public static final String REMOTE_IDENT = "REMOTE_IDENT";
+
+    /**
+     * Names the CGI parameter identifying the authenticated user. The
+     * value is <samp>{@value "%s"}</samp>.
+     * 
+     * @spec https://datatracker.ietf.org/doc/html/rfc3875#section-4.1.11
+     * RFC3875 &sect;4.1.11
+     */
+    public static final String REMOTE_USER = "REMOTE_USER";
+
+    /**
+     * Names the CGI parameter identifying the server software running
+     * the gateway. The value is <samp>{@value "%s"}</samp>.
+     * 
+     * @spec https://datatracker.ietf.org/doc/html/rfc3875#section-4.1.17
+     * RFC3875 &sect;4.1.17
+     */
+    public static final String SERVER_SOFTWARE = "SERVER_SOFTWARE";
 }
