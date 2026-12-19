@@ -49,6 +49,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiConsumer;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import uk.ac.lancs.mime.Disposition;
@@ -156,8 +157,6 @@ public final class FormSubmission {
         }
     }
 
-    private static final Pattern AMPS = Pattern.compile("&");
-
     /**
      * Load form data from a query string. {@link #bodyConsumed()} will
      * return {@code false}. Use
@@ -204,41 +203,6 @@ public final class FormSubmission {
             new ArrayList<>();
         collectFieldsFromQuery(list, qs, charset);
         return new FormSubmission(list, bodyConsumed);
-    }
-
-    /**
-     * Collect fields from a query string. No fields are added if the
-     * query string is {@code null}.
-     * 
-     * @param dest the destination for detected fields
-     * 
-     * @param qs the query string
-     * 
-     * @param charset the encoding to assume for percent-encoded
-     * characters
-     */
-    private static void
-        collectFieldsFromQuery(List<? super Map.Entry<? extends String,
-                                                      ? extends Message>> dest,
-                               CharSequence qs, Charset charset) {
-        if (qs == null) return;
-
-        /* Split the query string on ampersands. */
-        String[] bits = AMPS.split(qs);
-        for (String bit : bits) {
-            int eq = bit.indexOf('=');
-            if (eq < 0) {
-                /* TODO: Maybe log this? */
-                continue;
-            }
-            String name =
-                URLDecoder.decode(bit.subSequence(0, eq).toString(), charset);
-            String value = URLDecoder
-                .decode(bit.subSequence(eq + 1, bit.length()).toString(),
-                        charset);
-            StringMessage msg = new StringMessage(value);
-            dest.add(Map.entry(name, msg));
-        }
     }
 
     /**
@@ -336,6 +300,143 @@ public final class FormSubmission {
         }
 
         return new FormSubmission(list, consumed);
+    }
+
+    /**
+     * Decode a string as a query string component, but handle
+     * {@code null} without error. A non-{@code null} string is passed
+     * to {@link URLDecoder#decode(String, Charset)}, and the result
+     * returned.
+     * 
+     * @param text the query string component
+     * 
+     * @param charset the character encoding to decode percent-encoded
+     * sequences
+     * 
+     * @return the decoded string; or {@code null} if the input was
+     * {@code null}
+     */
+    private static String decodeParameter(String text, Charset charset) {
+        if (text == null) return null;
+        return URLDecoder.decode(text, charset);
+    }
+
+    private static final String QUERY_PARAM_TEXT =
+        "(?:([^&=]*)=)?(?:([^&]*))?(?:[=&])?";
+
+    private static final Pattern QUERY_PARAM =
+        Pattern.compile(QUERY_PARAM_TEXT);
+
+    /**
+     * Detect fields in a query string. The input sequence is scanned
+     * for adjacent patterns of the form <samp>{@value "%s"
+     * #QUERY_PARAM_TEXT}</samp>. The key is taken from group 1 (which
+     * may be {@code null}), and the value from group 2. Each detected
+     * key-value pair is submitted to the supplied consumer. Nothing
+     * happens if the query string is {@code null}.
+     * 
+     * <p>
+     * A parameter of the form <samp>foo+bar+baz</samp>, with no
+     * distinction between key and value, is submitted with a
+     * {@code null} key.
+     * 
+     * <p>
+     * A parameter of the form <samp>foo=bar=baz</samp> is treated as
+     * the key <samp>foo</samp> and the value <samp>bar=baz</samp>.
+     * 
+     * @param dest invoked with each key-value pair
+     * 
+     * @param qs the query string
+     * 
+     * @param charset the encoding to assume for percent-encoded
+     * characters
+     */
+    static void
+        detectFieldsInQuery(BiConsumer<? super String, ? super String> dest,
+                            CharSequence qs, Charset charset) {
+        if (qs == null) return;
+        var m = QUERY_PARAM.matcher(qs);
+        int exp = 0;
+        final int len = qs.length();
+        while (exp < len && m.find(exp)) {
+            assert m.start() == exp;
+            String key = decodeParameter(m.group(1), charset);
+            String val = URLDecoder.decode(m.group(2), charset);
+            dest.accept(key, val);
+            exp = m.end();
+        }
+    }
+
+    /**
+     * Expresses a map entry with a possibly {@code null} key.
+     * 
+     * @param <K> the key type
+     * 
+     * @param <V> the value type
+     */
+    private static class NullableEntry<K, V> implements Map.Entry<K, V> {
+        private final K key;
+
+        private final V value;
+
+        NullableEntry(K Key, V Value) {
+            this.key = Key;
+            this.value = Value;
+        }
+
+        /**
+         * Create a map entry.
+         * 
+         * @param <K> the key type
+         * 
+         * @param <V> the value type
+         * 
+         * @param key the key
+         * 
+         * @param value the value
+         * 
+         * @return the requested entry
+         * 
+         * @constructor
+         */
+        public static <K, V> NullableEntry<K, V> of(K key, V value) {
+            return new NullableEntry<>(key, value);
+        }
+
+        @Override
+        public K getKey() {
+            return key;
+        }
+
+        @Override
+        public V getValue() {
+            return value;
+        }
+
+        @Override
+        public V setValue(V value) {
+            throw new UnsupportedOperationException("immutable");
+        }
+    }
+
+    /**
+     * Collect fields from a query string. No fields are added if the
+     * query string is {@code null}.
+     * 
+     * @param dest the destination for detected fields
+     * 
+     * @param qs the query string
+     * 
+     * @param charset the encoding to assume for percent-encoded
+     * characters
+     */
+    private static void
+        collectFieldsFromQuery(List<? super Map.Entry<? extends String,
+                                                      ? extends Message>> dest,
+                               CharSequence qs, Charset charset) {
+        detectFieldsInQuery((k, v) -> dest
+            .add(NullableEntry.of(k, v == null ? null : new StringMessage(v))),
+                            qs, charset);
     }
 
     /**

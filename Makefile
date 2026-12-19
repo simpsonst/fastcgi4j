@@ -313,6 +313,7 @@ clean:: tidy
 distclean:: blank
 	$(RM) VERSION BUILD
 
+test_suite += uk.ac.lancs.cgi.TestFormSubmission
 test_suite += uk.ac.lancs.cgi.path.TestPathConfig
 test_suite += uk.ac.lancs.io.infpipe.TestCachePiper
 test_suite += uk.ac.lancs.http.cache.TestCacheControl
