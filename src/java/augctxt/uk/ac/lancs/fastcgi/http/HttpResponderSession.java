@@ -342,56 +342,6 @@ public class HttpResponderSession implements AutoCloseable, BodySession {
     private static final String TRANSFER_ENCODING_PARAM =
         Http.fieldNameAsCGI(FieldNames.TRANSFER_ENCODING);
 
-    @SuppressWarnings("unused")
-    @Deprecated
-    private InputStream transferDecode(InputStream in) throws IOException {
-        /* Apply all transfer encodings. NOOP: Actually, no. The field
-         * has no reliable meaning in (Fast)CGI, at least with Apache.
-         * If you send something gzipped and chunked, the field won't be
-         * present, yet the gzipping won't have been undone. In other
-         * cases, 'chunked' is present, but it has been undone. For now,
-         * we leave the code in place, but treat the field as absent,
-         * providing an empty list of transfer encodings. */
-        List<String> transferEncodings =
-            false ? tokens(TRANSFER_ENCODING_PARAM) : Collections.emptyList();
-        if (!transferEncodings.isEmpty()) {
-            var sz = transferEncodings.size();
-
-            /* Only the last element can be 'chunked'. Handle it
-             * first. */
-            var last = transferEncodings.get(sz - 1);
-            if (last.equalsIgnoreCase(CHUNKED_TOKEN)) {
-                transferEncodings.remove(--sz);
-
-                /**
-                 * Bizarrely, nginx and Apache decode the chunking
-                 * themselves, but leave the 'chunked' token on the end
-                 * of the Transfer-Encoding field. The trailer itself
-                 * isn't even presented, so this is all pointless.
-                 * Here's what we would have done:
-                 * 
-                 * <pre>
-                 * var head = new PrecedingInputStream(in);
-                 * trailerIn = head.tail();
-                 * in = new ChunkedInputStream(head);
-                 * </pre>
-                 */
-            }
-
-            /* Using the provided transfer decoders, clear all the
-             * transfer encodings. If we can't clear them all, it's an
-             * error. */
-            InputMapping xferDecoder =
-                new InputMapping(ctxt.transferDecoders()::get);
-            in = xferDecoder.decode(in, transferEncodings);
-            if (!transferEncodings.isEmpty())
-                throw new IOException("unknown transfer encoding "
-                    + transferEncodings);
-        }
-
-        return in;
-    }
-
     private InputStream makeIn() throws IOException {
         InputStream in = base.in();
 
@@ -827,12 +777,6 @@ public class HttpResponderSession implements AutoCloseable, BodySession {
         return parts.stream().flatMap(e -> e.stream());
     }
 
-    @Deprecated
-    @SuppressWarnings("unused")
-    private void applyTransferEncoding() {
-        responseEncodingPlanner.transferOffer(ctxt.transferEncoders());
-    }
-
     private OutputStream makeOut() throws IOException {
         final var rawHeader = base.responseHeader();
         if (!digests.isEmpty()) expectInTrailer(FieldId.CONTENT_DIGEST);
@@ -1052,12 +996,7 @@ public class HttpResponderSession implements AutoCloseable, BodySession {
      * by the client according to the request header field
      * <samp>{@value "%s" FieldNames#ACCEPT_ENCODING}</samp>, will be
      * negotiated and then applied, provided they are not obviated by
-     * earlier encodings. Similarly, transfer encodings offered by
-     * {@link HttpResponderContext#transferEncoders()}, and accepted by
-     * the client according to the request header field
-     * <samp>{@value "%s" FieldNames#TE}</samp>, will be negotiated and
-     * then applied, provided they are not obviated by earlier
-     * encodings.
+     * earlier encodings.
      * 
      * <p>
      * Digests specified by

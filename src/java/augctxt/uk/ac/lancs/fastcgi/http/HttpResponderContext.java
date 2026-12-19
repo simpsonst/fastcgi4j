@@ -64,55 +64,6 @@ public interface HttpResponderContext {
     }
 
     /**
-     * Get the set of transfer encodings for requests, indexed by
-     * case-insensitive name. {@link HttpResponderSession#in()} uses
-     * this to remove transfer encodings from the request body.
-     * 
-     * @return an immutable map from decoder name to implementation
-     * 
-     * @implNote By default, all available transfer encodings are
-     * returned. These can be configured by setting system properties
-     * beginning with the prefix <samp>{@value "%s"
-     * HttpResponderSession#ENCODINGS_PREFIX}</samp>.
-     * 
-     * @deprecated Transfer encoding on the request is not reliable. The
-     * <samp>{@value "%s"
-     * uk.ac.lancs.http.FieldNames#TRANSFER_ENCODING}</samp> request
-     * field is not set reliably, sometimes being absent while an
-     * encoding still applies, and often stating that the body is
-     * chunked when it has already been de-chunked. The return value of
-     * this method is therefore ignored, if invoked at all.
-     */
-    @Deprecated
-    default Map<String, Decoder> transferDecoders() {
-        return HttpResponderSession.ALL_AVAILABLE_TRANSFER_DECODERS;
-    }
-
-    /**
-     * Get the set of transfer encodings for responses, indexed by
-     * case-sensitive name. {@link HttpResponderSession#out()} uses this
-     * to determine which transfer encodings should be applied to the
-     * response body.
-     * 
-     * @return an immutable map from encoder name to implementation and
-     * source-quality
-     * 
-     * @implNote By default, all available transfer encodings are
-     * returned. These can be configured by setting system properties
-     * beginning with the prefix <samp>{@value "%s"
-     * HttpResponderSession#ENCODINGS_PREFIX}</samp>.
-     * 
-     * @deprecated Transfer encoding on the response is often not
-     * tolerated. The return value of this method is therefore not used,
-     * if invoked at all.
-     */
-    @Deprecated
-    default Map<String, Map.Entry<? extends OutputEncoding, ? extends Number>>
-        transferEncoders() {
-        return HttpResponderSession.ALL_AVAILABLE_TRANSFER_ENCODERS;
-    }
-
-    /**
      * Get the set of content encodings for responses, indexed by
      * case-sensitive name. {@link HttpResponderSession#out()} uses this
      * to determine which content encodings should be applied to the
