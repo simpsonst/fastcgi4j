@@ -490,9 +490,7 @@ public final class FieldNames {
     /**
      * The name of the standard HTTP field <samp>{@value "%s"}</samp>
      * 
-     * @todo Verify anchor.
-     * 
-     * @spec https://www.rfc-editor.org/info/rfc9530/#field.content-digest
+     * @spec https://www.rfc-editor.org/info/rfc9530/#name-the-content-digest-field
      * RFC9530 {@value "%s"}
      */
     public static final String CONTENT_DIGEST = "Content-Digest";
@@ -500,9 +498,7 @@ public final class FieldNames {
     /**
      * The name of the standard HTTP field <samp>{@value "%s"}</samp>
      * 
-     * @todo Verify anchor.
-     * 
-     * @spec https://www.rfc-editor.org/info/rfc9530/#field.repr-digest
+     * @spec https://www.rfc-editor.org/info/rfc9530/#name-the-repr-digest-field
      * RFC9530 {@value "%s"}
      */
     public static final String REPR_DIGEST = "Repr-Digest";
@@ -510,20 +506,16 @@ public final class FieldNames {
     /**
      * The name of the standard HTTP field <samp>{@value "%s"}</samp>
      * 
-     * @todo Verify anchor.
-     * 
-     * @spec https://www.rfc-editor.org/info/rfc9530/#field.want-content-digest
-     * RFC9530 {@value "%s"}
+     * @spec https://www.rfc-editor.org/info/rfc9530/#want-fields
+     * RFC9530 Integrity Preference Fields
      */
     public static final String WANT_CONTENT_DIGEST = "Want-Content-Digest";
 
     /**
      * The name of the standard HTTP field <samp>{@value "%s"}</samp>
      * 
-     * @todo Verify anchor.
-     * 
-     * @spec https://www.rfc-editor.org/info/rfc9530/#field.want-repr-digest
-     * RFC9530 {@value "%s"}
+     * @spec https://www.rfc-editor.org/info/rfc9530/#want-fields
+     * RFC9530 Integrity Preference Fields
      */
     public static final String WANT_REPR_DIGEST = "Want-Repr-Digest";
 }
