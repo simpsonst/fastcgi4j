@@ -294,9 +294,18 @@ public final class MediaType {
      * 
      * @throws NullPointerException if an argument is {@code null}
      * 
+     * @throws IllegalArgumentException if either argument is not an
+     * RFC2045 token
+     * 
      * @constructor
      */
     public static MediaType of(String major, String minor) {
+        if (!Tokenizer.isToken(major, Tokenizer.RFC2045_TOKEN_CHARS))
+            throw new IllegalArgumentException("not a token for MIME type: "
+                + major);
+        if (!Tokenizer.isToken(minor, Tokenizer.RFC2045_TOKEN_CHARS))
+            throw new IllegalArgumentException("not a token for MIME type: "
+                + minor);
         return new MediaType(Objects.requireNonNull(major, "major"),
                              Objects.requireNonNull(minor, "minor"),
                              Collections.emptyMap());
@@ -447,8 +456,6 @@ public final class MediaType {
     @Override
     public String toString() {
         StringBuilder result = new StringBuilder();
-        /* TODO: Check elsewhere that the major and minor types are
-         * tokens. */
         result.append(major).append('/').append(minor);
         for (var e : params.entrySet()) {
             /* TODO: Properly encode the value, including the
