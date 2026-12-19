@@ -128,10 +128,9 @@ public class DeflateProvider implements EncodingProvider {
      * Get an encoding using an existing encoder and a compression
      * level.
      * 
-     * @implNote The compression level is currently unused, but could be
-     * made to affect the reported
-     * {@linkplain OutputEncoding#compressionFactor() compression
-     * factor} in future.
+     * @implNote The compression level is currently mapped to some
+     * nominal {@linkplain OutputEncoding#compressionFactor()
+     * compression factors}. These may change in future.
      * 
      * @param encoder the encoder to be provided
      * 
@@ -139,14 +138,34 @@ public class DeflateProvider implements EncodingProvider {
      * 
      * @return the requested encoding
      * 
+     * @throws IllegalArgumentException if the level is outside the
+     * range 0-9
+     * 
      * @constructor
      */
     private static OutputEncoding encoding(Encoder encoder, int lvl) {
+        /* Convert the compression level into an estimated compression
+         * factor. TODO: Come up with actual values, not these
+         * guesses. */
+        final float cf = switch (lvl) {
+        case 0 -> 0.99f;
+        case 1 -> 0.8f;
+        case 2 -> 0.7f;
+        case 3 -> 0.6f;
+        case 4 -> 0.5f;
+        case 5 -> 0.4f;
+        case 6 -> 0.3f;
+        case 7 -> 0.2f;
+        case 8 -> 0.1f;
+        case 9 -> 0.04f;
+        default -> -1.0f;
+        };
+        if (cf < 0)
+            throw new IllegalArgumentException("bad compression level: " + lvl);
         return new OutputEncoding() {
             @Override
             public float compressionFactor() {
-                /* TODO: Make this a function of the level. */
-                return 0.04F;
+                return cf;
             }
 
             @Override
