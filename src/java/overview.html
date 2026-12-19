@@ -9,33 +9,61 @@
     If you're concerned merely with application logic of responding to
     requests, you only need to concern yourself with {@link
     uk.ac.lancs.fastcgi}, which defines role types and basic session
-    contexts.  {@link uk.ac.lancs.fastcgi.http}, {@link
-    uk.ac.lancs.fastcgi.http.ots}, {@link
-    uk.ac.lancs.fastcgi.pattern}, {@link
-    uk.ac.lancs.fastcgi.pattern.deploy}, {@link uk.ac.lancs.fastcgi.form} and
-    {@link uk.ac.lancs.fastcgi.filter} then provide augmented contexts
-    for specific circumstances.
+    contexts.  Typically, you'll write a {@link
+    uk.ac.lancs.fastcgi.Responder} implementation.  The other packages
+    in the API group then provide augmented contexts for specific
+    circumstances.
   </p>
 
   <p>
-    If you're writing an application, you need classes from {@link
-    uk.ac.lancs.fastcgi.transport} to work out how to receive
-    transport connections from the server.  You'll also need {@link
-    uk.ac.lancs.fastcgi.engine}, whose classes translate between
-    transport connections and your role implementations.  The choice
-    of engine determines what roles you support, and the degree of
-    concurrency permitted.
-
-    Alternatively, you can run {@link
-    uk.ac.lancs.fastcgi.app.FastCGIApplication} as an application, and
-    it will determine engine configuration from command-line
-    arguments.
+    To write a minimal application, extend {@link
+    uk.ac.lancs.fastcgi.app.FastCGIApplication}, and run it with
+    the <kbd>fastcgi4j</kbd> Bash script provided with this software.
+    You have the option to make your class also implement {@link
+    uk.ac.lancs.fastcgi.Responder} or any of the other roles, and it
+    will be automatically invoked on each request from the server.
+    Alternatively, override {@link
+    uk.ac.lancs.fastcgi.app.FastCGIApplication#init(uk.ac.lancs.fastcgi.app.FastCGIConfiguration,
+    String[])} to specify an implementation at start-up.
   </p>
 
   <p>
-    Other packages provide implementations of transports and engines,
-    and will likely be of use only to those providing their own
-    implementations.
+    For a more developed application, overriding {@link
+    uk.ac.lancs.fastcgi.app.FastCGIApplication#init(uk.ac.lancs.fastcgi.app.FastCGIConfiguration,
+    String[])} is preferred.  It gives your application an opportunity
+    to read application-specific command-line arguments, and perhaps
+    set up a {@link uk.ac.lancs.cgi.path.PathConfiguration} to clearly
+    split an incoming request into the part that identifies your
+    application and the resource within being accessed (like
+    {@linkplain uk.ac.lancs.cgi.CGIParameters#PATH_INFO PATH_INFO} in
+    traditional CGI).  It also allows you to have multiple concurrent
+    instantiations, configured from a single Java properties file,
+    which can be useful for debugging, or experimenting with different
+    servers in parallel.
+  </p>
+
+  <p>
+    A {@linkplain uk.ac.lancs.fastcgi.transport transport} is an
+    abstraction over the communication between server and application.
+    Several implementations are provided, and between them they
+    support Internet- and Unix-domain connections, as well as
+    stand-alone and server-managed life cycles.  {@link
+    uk.ac.lancs.fastcgi.app.FastCGIApplication} automatically chooses
+    a suitable transport based on execution environment.  You'll only
+    need to look at these classes if you're writing your own
+    transport, or by-passing {@link
+    uk.ac.lancs.fastcgi.app.FastCGIApplication}.
+  </p>
+
+  <p>
+    An {@linkplain uk.ac.lancs.fastcgi.engine engine abstraction} is
+    also defined.  An engine is bridges a transport connection to a
+    role implementation, and one engine implementation is provided,
+    which should be sufficient for most needs.  Engines are chosen
+    automatically by {@link
+    uk.ac.lancs.fastcgi.app.FastCGIApplication}.  You'll only need to
+    look at these classes if you're writing your own engine, or
+    by-passing {@link uk.ac.lancs.fastcgi.app.FastCGIApplication}.
   </p>
 
   @spec https://fastcgi-archives.github.io/FastCGI_Specification.html

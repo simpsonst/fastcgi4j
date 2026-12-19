@@ -23,8 +23,6 @@ It features:
 
 There's also support for an experimental extension to FastCGI allowing [request and response trailers](trailers.md), but you probably won't find a web server that supports it.
 
-So far, the code is *hardly tested*, so good luck, and please let me know how you get on!
-
 # Prerequisites
 
 Java release 21 or later is required.
@@ -93,10 +91,11 @@ Build and install FastCGI4j to a privileged location (such as `/usr/local`) usin
 make && sudo make install
 ```
 
-For an unprivileged location (such as `~/.local`), just use:
+For an unprivileged location (such as `~/.local`), just use one of these:
 
 ```
 make && make install
+make all install
 ```
 
 Files installed include:
@@ -114,6 +113,8 @@ $(PREFIX)/share/java/fastcgi4j_iis.jar
 $(PREFIX)/share/java/fastcgi4j_inet.jar
 $(PREFIX)/share/java/fastcgi4j_inherit.jar
 $(PREFIX)/share/java/fastcgi4j_pathinst.jar
+$(PREFIX)/share/java/fastcgi4j_pattannot.jar
+$(PREFIX)/share/java/fastcgi4j_pattproc.jar
 $(PREFIX)/share/java/fastcgi4j_proto.jar
 $(PREFIX)/share/java/fastcgi4j_role.jar
 $(PREFIX)/share/java/fastcgi4j_soft.jar
@@ -132,22 +133,120 @@ Define the application's behaviour by implementing at least one of the three rol
 This is your *role implementation*.
 Some example implementations can be found in `src/java/demos/`.
 
-Then you have three choices:
+For a quick-and-dirty implementation, write a class that extends [`FastCGIApplication`](https://www.lancaster.ac.uk/~simpsons/javadoc/fastcgi4j/fastcgi4j-1/uk/ac/lancs/fastcgi/app/FastCGIApplication) and implements [`Responder`](https://www.lancaster.ac.uk/~simpsons/javadoc/fastcgi4j/fastcgi4j-1/uk/ac/lancs/fastcgi/Responder).
+Use [`fastcgi4j`](invoke.md) to build a small script to run it, either stand-alone or via the server.
+This method is compatible with both stand-alone and server-managed life cycles.
 
-1. Create an instance of your role implementation, and use it to build an [`EngineTemplate`](https://www.lancaster.ac.uk/~simpsons/javadoc/fastcgi4j/fastcgi4j-1/uk/ac/lancs/fastcgi/engine/EngineTemplate).
-  Then supply the template with one or more [`Transport`](https://www.lancaster.ac.uk/~simpsons/javadoc/fastcgi4j/fastcgi4j-1/uk/ac/lancs/fastcgi/transport/Transport)s to get an [`EngineCluster`](https://www.lancaster.ac.uk/~simpsons/javadoc/fastcgi4j/fastcgi4j-1/uk/ac/lancs/fastcgi/engine/EngineCluster), which repeatedly processes requests by submitted them to your role implementation.
+For a more sophisticated application:
 
-1. Extend [`FastCGIApplication`](https://www.lancaster.ac.uk/~simpsons/javadoc/fastcgi4j/fastcgi4j-1/uk/ac/lancs/fastcgi/app/FastCGIApplication), and create an instance of your role implementation within its `init` method.
+1. Define a class configured from Java properties to take either a [`ResponderSession`](https://stevocity.me.uk/javadoc/fastcgi4j/fastcgi4j-1/uk/ac/lancs/fastcgi/ResponderSession) (like [`Responder`](https://www.lancaster.ac.uk/~simpsons/javadoc/fastcgi4j/fastcgi4j-1/uk/ac/lancs/fastcgi/Responder) does), or perhaps an augmented session like [`HttpResponderSession`](https://stevocity.me.uk/javadoc/fastcgi4j/fastcgi4j-1/uk/ac/lancs/fastcgi/http/HttpResponderSession), along with a [`Navigator`](https://stevocity.me.uk/javadoc/fastcgi4j/fastcgi4j-1/uk/ac/lancs/cgi/path/Navigator):
 
-1. Make your role implementation extend [`FastCGIApplication`](https://www.lancaster.ac.uk/~simpsons/javadoc/fastcgi4j/fastcgi4j-1/uk/ac/lancs/fastcgi/app/FastCGIApplication).
-  This is the **recommended** option, especially to quickly get a test program running.
+       class MyInstance {
+         MyInstance(Properties config) { ... }
 
-`uk.ac.lancs.fastcgi.app.FastCGIApplication` runs as a Java application, recognizing a number of command-line switches to control non-functional behaviour, including the name of your extension of it (as for options 2 and 3).
-It can also pass additional arguments to your application.
-You can invoke `java` either directly (providing the necessary class path to the FastCGI4j jars), or use the Bash script `fastcgi4j` which sets that up for you.
-(See [*Invocation*](invoke.md).)
-Using `FastCGIApplication` is compatible with both stand-alone and server-managed life cycles, but you can still consider option 1 if you need something more sophisticated.
+         void respond(HttpResponderSession session, Navigator navigator) {
+           ...
+         }
+       }
+1. Override [`init`](https://stevocity.me.uk/javadoc/fastcgi4j/fastcgi4j-1/uk/ac/lancs/fastcgi/app/FastCGIApplication-method-init/0uk$ac$lancs$fastcgi$app$FastCGIConfiguration/1java$lang$String) in your `FastCGIApplication`, and use its invocation to set up a [`PathConfiguration`](https://stevocity.me.uk/javadoc/fastcgi4j/fastcgi4j-1/uk/ac/lancs/cgi/path/PathConfiguration) from properties referenced on the command line, creating as many instances of your `MyInstance` class as specified by the properties.
+  Then specify an in-line responder that uses the `PathConfiguration` to identify which instance to delegate to, and provide it with a `Navigator` and `HttpResponderSession`:
 
+      class MyApp extends FastCGIApplication {
+        void init(FastCGIConfiguration cfg, String[] args) {
+          Properties props = ...; // from command line
+          var propInsts =
+            PropertyInstances<MyInstance>.start(props)
+                .mapFromProperties(p -> new MyInstance(p))
+                .complete().build();
+          var pathCfg = PathConfiguration.detect(propInsts);
+          
+          final var httpRspCtxt = new HttpResponderContext() { };
+          cfg.setResponder(session -> {
+            var pathCtxt = pathCfg.recognize(session.parameters());
+            MyInstance inst = pathCtxt.instance();
+            if (inst == null) {
+              session.setStatus(ResponseCodes.NOT_FOUND);
+              return;
+            }
+            try (var httpSession =
+                     new HttpResponderSession(session, httpRspCtxt)) {
+              inst.respond(httpSession, pathCtxt.navigator());
+            }
+          });
+        }
+      }
+
+All your responder logic now goes in `MyInstance.respond`, and there you have access to any configuration available in the provided properties.
+You provide properties such as these via the command line:
+
+```
+main.external=https://example.com/custom
+main.db=jdbc:...
+main.db.creds=/etc/myapp/secret/creds.properties
+main.stylesheet.base=/styles/
+main.templates.base=/templates/
+main.templates.home=/
+```
+
+Then one instance of `MyInstance` will be created with these properties:
+
+```
+db=jdbc:...
+db.creds=/etc/myapp/secret/creds.properties
+stylesheet.base=/styles/
+templates.base=/templates/
+templates.home=/
+```
+
+Assuming you've configured this server to invoke your application, when a client invokes (say) `https://example.com/custom/search?q=help`, your `MyInstance.respond` will be invoked with an augmented HTTP session, and with a navigator indicating the resource `/search`.
+
+Taking this a little further, you could have multiple methods inside `MyInstance`, and dispatch to each on automatically based on resource path, using [`PatternDispatcher`](https://stevocity.me.uk/javadoc/fastcgi4j/fastcgi4j-1/uk/ac/lancs/fastcgi/pattern/PatternDispatcher):
+
+1. Define an interface to dispatch different `PATH_INFO`-like sub-paths to different implementations:
+
+       interface Actions {
+         @ForPath("/search")
+         void search(Matcher m);
+
+         @ForPath("/data/(?<uuid>[^/]+)")
+         void data(Matcher m);
+       }
+
+       class MyInstance {
+         private static final PatternDispatcher<Actions> dispatcher =
+           PatternDispatcher.of(Actions.class);
+       }
+1. Define a class to implement these methods in a given session context:
+
+       class MyInstance {
+         class ReqCtxt implements Actions {
+           ReqCtxt(HttpResponderSession session, Navigator navigator) {
+             this.session = session;
+             this.navigator = navigator;
+           }
+
+           final HttpResponderSession session;
+           final Navigator navigator;
+
+           void respond() {
+             switch (dispatcher.dispatch(session.method(),
+                                         navigator.resource(),
+                                         this)) {
+             case NO_PATH:
+               // if the resource is not recognized by Actions
+               break;
+
+             case NO_METHOD:
+               // if a method is not allowed on a recognized resource
+               break;
+             }
+           }
+
+           ... // implementations of Actions methods
+         }
+       }
+
+As members of `ReqCtxt`, an inner class of `MyInstance`, those implementations of `Actions` methods have per-instance configuration to fulfil requests expressed by `session`, along with a per-request navigator to help build links to neighbouring resources in generated content.
 
 
 # Demonstration
@@ -186,15 +285,15 @@ md5sum somefile.txt
 # How it works
 
 A stand-alone Internet-domain implementation in Java is fairly trivial.
-Unix-domain and server-managed implementations are more problematic.
+Unix-domain and server-managed implementations were expected to be more problematic.
 The first requires Unix-domain sockets in Java, and the second requires a means to get a server socket from file descriptor 0, which is how a socket is provided to a server-managed process.
 
-JDK 16 introduced [`UnixDomainSocketAddress`](https://docs.oracle.com/en/java/javase/26/docs/api/java.base/java/net/UnixDomainSocketAddress.html), and presumably some Unix-domain socket support appeared at the same time.
+Fortunately, JDK 16 introduced [`UnixDomainSocketAddress`](https://docs.oracle.com/en/java/javase/26/docs/api/java.base/java/net/UnixDomainSocketAddress.html), and presumably some Unix-domain socket support appeared at the same time.
 In OpenJDK 18, this is (still?) limited to a [`ServerSocketChannel`](https://docs.oracle.com/en/java/javase/26/docs/api/java.base/java/nio/channels/ServerSocketChannel.html);
 you can't have a Unix-domain [`ServerSocket`](https://docs.oracle.com/en/java/javase/26/docs/api/java.base/java/net/ServerSocket.html), only the channel.
 
-As far back as JDK 1.5, [`System.inheritedChannel`](https://docs.oracle.com/en/java/javase/26/docs/api/java.base/java/lang/System.html#inheritedChannel()) could provide access (on Linux, at least) to file descriptor 0, and generate a `ServerSocketChannel` from it.
-Hence, both Unix-domain and server-managed implementations (and the combination of both) are possible natively.
+As far back as JDK 1.5, [`System.inheritedChannel()`](https://docs.oracle.com/en/java/javase/26/docs/api/java.base/java/lang/System.html#inheritedChannel%28%29) could provide access (on Linux, at least) to file descriptor 0, and generate a `ServerSocketChannel` from it.
+Hence, both Unix-domain and server-managed implementations (and their combination) are possible natively.
 
 See also the [software architecture](soft-arch.md).
 
