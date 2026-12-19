@@ -47,8 +47,6 @@ import java.util.ListIterator;
 import java.util.Map;
 import java.util.Objects;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 import uk.ac.lancs.cgi.CGIParameters;
 import uk.ac.lancs.cgi.Http;
 import uk.ac.lancs.cgi.ServerProtocol;
@@ -86,42 +84,6 @@ class Utils {
         if (result.contains(".."))
             throw new PathElementException("..", "not permitted in prefix");
         return result;
-    }
-
-    /**
-     * Compose a path prefix from separate path elements in a list. For
-     * example,
-     * <code>composePathPrefix(Arrays.asList("foo", "bar", "baz"))</code>
-     * yields <samp>/foo/bar/baz/</samp>.
-     * 
-     * @param elems the sequence of path elements, which could be an
-     * empty list
-     * 
-     * @return the path prefix, always beginning and ending with a
-     * forward slash
-     */
-    static String composePathPrefix(List<? extends String> elems) {
-        return composePathPrefix(elems.stream());
-    }
-
-    /**
-     * Compose a path prefix from separate path elements in a stream.
-     * For example,
-     * <code>composePathPrefix(Arrays.asList("foo", "bar", "baz"))</code>
-     * yields <samp>/foo/bar/baz/</samp>.
-     * 
-     * @param elems the sequence of path elements, which could be an
-     * empty list
-     * 
-     * @return the path prefix, always beginning and ending with a
-     * forward slash
-     * 
-     * @todo This should check that no elements contain forward slashes,
-     * and that none are empty.
-     */
-    static String composePathPrefix(Stream<? extends String> elems) {
-        return Stream.concat(elems, Stream.of("")).map(s -> "/" + s)
-            .collect(Collectors.joining());
     }
 
     /**
