@@ -315,8 +315,8 @@ distclean:: blank
 
 test_suite += uk.ac.lancs.cgi.TestFormSubmission
 test_suite += uk.ac.lancs.cgi.path.TestPathConfig
-test_suite += uk.ac.lancs.io.infpipe.TestCachePiper
 test_suite += uk.ac.lancs.http.cache.TestCacheControl
+test_suite += uk.ac.lancs.io.infpipe.TestCachePiper
 
 jtests: $(jars:%=$(JARDEPS_OUTDIR)/%.jar)
 	@for class in $(test_suite) ; do \
