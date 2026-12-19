@@ -38,12 +38,12 @@
 
 package uk.ac.lancs.mime;
 
-import uk.ac.lancs.mime.body.TextBody;
-import uk.ac.lancs.mime.body.StringBody;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import uk.ac.lancs.mime.body.StringBody;
+import uk.ac.lancs.mime.body.TextBody;
 
 /**
  * Presents a string literal as a text message. The content type is
@@ -65,9 +65,10 @@ public final class StringMessage implements TextMessage {
     /**
      * Create a text message from a string.
      * 
-     * @param content the content
+     * @param content the content, which is immediately converted to a
+     * string
      */
-    public StringMessage(String content) {
+    public StringMessage(CharSequence content) {
         this(null, content);
     }
 
@@ -76,9 +77,10 @@ public final class StringMessage implements TextMessage {
      * 
      * @param fieldName the name of the form field
      * 
-     * @param content the content
+     * @param content the content, which is immediately converted to a
+     * string
      */
-    public StringMessage(String fieldName, String content) {
+    public StringMessage(String fieldName, CharSequence content) {
         this.body = new StringBody(content);
         Header.Modification hdr =
             Header.empty().modify().set("Content-Type", MediaType.FORMAT,
