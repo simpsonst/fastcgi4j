@@ -140,7 +140,6 @@ public class TestFormSubmission extends TestCase {
                                                "hey%26ha=ho&cee=dee%3Ddoh"
                                                    + "&we%C3%A9=wo%23o",
                                                StandardCharsets.UTF_8);
-            System.err.println(params);
             assertEquals(3, params.size());
             assertTrue(params.containsKey("hey&ha"));
             assertEquals(1, params.get("hey&ha").size());
