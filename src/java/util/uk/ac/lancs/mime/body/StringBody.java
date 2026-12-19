@@ -38,6 +38,7 @@
 
 package uk.ac.lancs.mime.body;
 
+import java.io.IOException;
 import java.io.Reader;
 import java.io.StringReader;
 
@@ -54,6 +55,8 @@ public final class StringBody implements TextBody {
      * 
      * @param content the body contents, to be converted to a string for
      * storage
+     * 
+     * @throws NullPointerException if the argument is {@code null}
      */
     public StringBody(CharSequence content) {
         this.content = content.toString();
@@ -69,6 +72,27 @@ public final class StringBody implements TextBody {
         return new StringReader(content);
     }
 
+    /**
+     * Get a copy of the body as a string.
+     * 
+     * @param maxSize ignored
+     * 
+     * @return the body as a string
+     * 
+     * @throws IOException {@inheritDoc}
+     */
+    @Override
+    public String getIfSmall(int maxSize) throws IOException {
+        return content;
+    }
+
+    /**
+     * Get a copy of the body as a string.
+     * 
+     * @return the body as a string
+     * 
+     * @throws IOException if there's an error retrieving the body
+     */
     @Override
     public String get() {
         return content;
