@@ -80,9 +80,7 @@ import uk.ac.lancs.http.cache.OutCacheContext;
 import uk.ac.lancs.http.cache.OutCacheControl;
 import uk.ac.lancs.http.encoding.Decoder;
 import uk.ac.lancs.http.encoding.Encoder;
-import uk.ac.lancs.http.encoding.EncodingContext;
 import uk.ac.lancs.http.encoding.InputMapping;
-import uk.ac.lancs.http.encoding.OutputEncoding;
 import uk.ac.lancs.http.encoding.ResponseEncodingControl;
 import uk.ac.lancs.http.encoding.ResponseEncodingPlanner;
 import uk.ac.lancs.http.field.CGIRequestCap;
@@ -322,25 +320,6 @@ public class HttpResponderSession implements AutoCloseable, BodySession {
         }
         return result;
     }
-
-    static final String ENCODINGS_PREFIX = "uk.ac.lancs.fastcgi.encodings.";
-
-    static final Map<String, Decoder> ALL_AVAILABLE_TRANSFER_DECODERS = Map
-        .copyOf(Decoder.getMapping(EncodingContext.TRANSFER,
-                                   System.getProperties(), ENCODINGS_PREFIX));
-
-    static final Map<String,
-                     Map.Entry<? extends OutputEncoding,
-                               ? extends Number>> ALL_AVAILABLE_TRANSFER_ENCODERS =
-                                   Map.copyOf(OutputEncoding
-                                       .getMapping(EncodingContext.TRANSFER,
-                                                   System.getProperties(),
-                                                   ENCODINGS_PREFIX));
-
-    private static final String CHUNKED_TOKEN = "chunked";
-
-    private static final String TRANSFER_ENCODING_PARAM =
-        Http.fieldNameAsCGI(FieldNames.TRANSFER_ENCODING);
 
     private InputStream makeIn() throws IOException {
         InputStream in = base.in();
