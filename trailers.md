@@ -64,5 +64,5 @@ Having closed that stream, the application sends an `FCGI_PARAMS` stream with th
 
 ## Implementation
 
-The current implementation defines bits 1 and 2 of the `FCGI_BEGIN_REQUEST` flags as `FCGI_EXPECT_TRAILER` and `FCGI_SUPPLY_TRAILER`, and would send and receive trailers if these bits were ever set.
+The current implementation defines bits 1 and 2 of the `FCGI_BEGIN_REQUEST` flags as `FCGI_EXPECT_TRAILER` and `FCGI_SUPPLY_TRAILER` respectively, and would send and receive trailers if these bits were ever set.
 The library also recognizes the `FCGI_FIELD_HANDLING` capability variable, and responds with `request-trailer`.

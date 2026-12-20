@@ -48,6 +48,7 @@ Here are the other trees' dependencies:
 |-----------|-------|-----------|----------|-------|------------|-------------|---------|--------|----------|-----------|-------------|--------|
 | `app`     | -     | -         | yes      | -     | -          | -           | -       | yes    | -        | -         | yes         | -      |
 | `augctxt` | -     | -         | -        | -     | -          | yes         | -       | yes    | -        | -         | -           | yes    |
+| `demos`   | yes   | yes       | yes*     | -     | yes        | -           | -       | yes    | -        | -         | yes*        | yes    |
 | `engine`  | -     | -         | -        | -     | -          | -           | -       | yes    | -        | -         | yes         | -      |
 | `iis`     | -     | -         | -        | -     | -          | -           | -       | -      | -        | -         | yes         | -      |
 | `inet`    | -     | -         | -        | yes   | -          | -           | -       | -      | -        | -         | yes         | -      |
@@ -55,7 +56,6 @@ Here are the other trees' dependencies:
 | `soft`    | -     | -         | yes      | -     | -          | -           | -       | -      | -        | yes       | -           | -      |
 | `stdeng`  | -     | -         | yes      | -     | -          | -           | yes     | yes    | -        | yes       | yes         | yes    |
 | `threads` | -     | -         | yes      | -     | -          | -           | -       | -      | -        | -         | -           | -      |
-| `demos`   | yes   | yes       | yes*     | -     | yes        | -           | -       | yes    | -        | -         | yes*        | yes    |
 | `unix`    | -     | -         | -        | yes   | -          | -           | -       | -      | -        | -         | yes         | -      |
 | `util`    | -     | -         | -        | -     | yes        | -           | -       | -      | -        | -         | -           | -      |
 

@@ -151,30 +151,30 @@ For a more sophisticated application:
 1. Override [`init`](https://stevocity.me.uk/javadoc/fastcgi4j/fastcgi4j-1/uk/ac/lancs/fastcgi/app/FastCGIApplication-method-init/0uk$ac$lancs$fastcgi$app$FastCGIConfiguration/1java$lang$String) in your `FastCGIApplication`, and use its invocation to set up a [`PathConfiguration`](https://stevocity.me.uk/javadoc/fastcgi4j/fastcgi4j-1/uk/ac/lancs/cgi/path/PathConfiguration) from properties referenced on the command line, creating as many instances of your `MyInstance` class as specified by the properties.
   Then specify an in-line responder that uses the `PathConfiguration` to identify which instance to delegate to, and provide it with a `Navigator` and `HttpResponderSession`:
 
-      class MyApp extends FastCGIApplication {
-        void init(FastCGIConfiguration cfg, String[] args) {
-          Properties props = ...; // from command line
-          var propInsts =
-            PropertyInstances<MyInstance>.start(props)
-                .mapFromProperties(p -> new MyInstance(p))
-                .complete().build();
-          var pathCfg = PathConfiguration.detect(propInsts);
-          
-          final var httpRspCtxt = new HttpResponderContext() { };
-          cfg.setResponder(session -> {
-            var pathCtxt = pathCfg.recognize(session.parameters());
-            MyInstance inst = pathCtxt.instance();
-            if (inst == null) {
-              session.setStatus(ResponseCodes.NOT_FOUND);
-              return;
-            }
-            try (var httpSession =
-                     new HttpResponderSession(session, httpRspCtxt)) {
-              inst.respond(httpSession, pathCtxt.navigator());
-            }
-          });
-        }
-      }
+       class MyApp extends FastCGIApplication {
+         void init(FastCGIConfiguration cfg, String[] args) {
+           Properties props = ...; // from command line
+           var propInsts =
+             PropertyInstances<MyInstance>.start(props)
+                 .mapFromProperties(p -> new MyInstance(p))
+                 .complete().build();
+           var pathCfg = PathConfiguration.detect(propInsts);
+
+           final var httpRspCtxt = new HttpResponderContext() { };
+           cfg.setResponder(session -> {
+             var pathCtxt = pathCfg.recognize(session.parameters());
+             MyInstance inst = pathCtxt.instance();
+             if (inst == null) {
+               session.setStatus(ResponseCodes.NOT_FOUND);
+               return;
+             }
+             try (var httpSession =
+                      new HttpResponderSession(session, httpRspCtxt)) {
+               inst.respond(httpSession, pathCtxt.navigator());
+             }
+           });
+         }
+       }
 
 All your responder logic now goes in `MyInstance.respond`, and there you have access to any configuration available in the provided properties.
 You provide properties such as these via the command line:
@@ -200,7 +200,7 @@ templates.home=/
 
 Assuming you've configured this server to invoke your application, when a client invokes (say) `https://example.com/custom/search?q=help`, your `MyInstance.respond` will be invoked with an augmented HTTP session, and with a navigator indicating the resource `/search`.
 
-Taking this a little further, you could have multiple methods inside `MyInstance`, and dispatch to each on automatically based on resource path, using [`PatternDispatcher`](https://stevocity.me.uk/javadoc/fastcgi4j/fastcgi4j-1/uk/ac/lancs/fastcgi/pattern/PatternDispatcher):
+Taking this a little further, you could have multiple methods inside `MyInstance`, and dispatch to each one automatically based on resource path, using [`PatternDispatcher`](https://stevocity.me.uk/javadoc/fastcgi4j/fastcgi4j-1/uk/ac/lancs/fastcgi/pattern/PatternDispatcher):
 
 1. Define an interface to dispatch different `PATH_INFO`-like sub-paths to different implementations:
 
@@ -243,6 +243,10 @@ Taking this a little further, you could have multiple methods inside `MyInstance
            }
 
            ... // implementations of Actions methods
+         }
+
+         void respond(HttpResponderSession session, Navigator navigator) {
+           new ReqCtxt(session, navigator).respond();
          }
        }
 
