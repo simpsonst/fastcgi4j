@@ -9,7 +9,7 @@ CP ?= cp
 
 ENABLE_C ?= yes
 
-VWORDS:=$(shell src/getversion.sh --prefix=v MAJOR MINOR PATCH)
+VWORDS:=$(shell src/getversion.sh --prefix=v MAJOR MINOR PATCH DOCS)
 VERSION:=$(word 1,$(VWORDS))
 BUILD:=$(word 2,$(VWORDS))
 
